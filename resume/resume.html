@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Jonathan Ie — Resume</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    @page { size: A4; margin: 0; }
+
+    :root {
+      --ink: #172033;
+      --muted: #55627a;
+      --accent: #245ecf;
+      --rule: #d9e1ef;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { background: #fff; }
+
+    body {
+      width: 210mm;
+      height: 296mm;
+      overflow: hidden;
+      padding: 14mm 16mm 12mm;
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      font-size: 9.4pt;
+      line-height: 1.42;
+      color: var(--ink);
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* ---------- Header ---------- */
+    header {
+      padding-bottom: 10pt;
+      border-bottom: 2pt solid var(--accent);
+      margin-bottom: 14pt;
+    }
+
+    h1 {
+      font-family: 'Outfit', 'Inter', sans-serif;
+      font-size: 26pt;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1.1;
+    }
+
+    .headline {
+      margin-top: 3pt;
+      font-size: 11.5pt;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .contact {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3pt 14pt;
+      margin-top: 8pt;
+      font-size: 9pt;
+      color: var(--muted);
+    }
+
+    .contact span b { color: var(--ink); font-weight: 600; }
+
+    /* ---------- Sections ---------- */
+    section + section { margin-top: 11pt; }
+
+    h2 {
+      font-family: 'Outfit', 'Inter', sans-serif;
+      font-size: 11pt;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      padding-bottom: 3pt;
+      border-bottom: 0.75pt solid var(--rule);
+      margin-bottom: 7pt;
+    }
+
+    .summary { color: var(--ink); }
+
+    /* ---------- Skills ---------- */
+    .skills {
+      display: grid;
+      grid-template-columns: 36mm 1fr;
+      gap: 4pt 10pt;
+    }
+
+    .skills dt { font-weight: 600; }
+    .skills dd { color: var(--muted); }
+
+    /* ---------- Projects ---------- */
+    .project { break-inside: avoid; }
+    .project + .project { margin-top: 7pt; }
+
+    .project__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10pt;
+    }
+
+    .project__title { font-size: 10.5pt; font-weight: 700; }
+    .project__role { font-weight: 500; color: var(--muted); }
+
+    .project__stack {
+      flex: 0 0 auto;
+      font-size: 8.5pt;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .project ul {
+      margin-top: 3pt;
+      padding-left: 13pt;
+    }
+
+    .project li + li { margin-top: 2pt; }
+    .project li::marker { color: var(--accent); }
+
+    /* ---------- Strengths ---------- */
+    .strengths {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4pt 16pt;
+      padding-left: 13pt;
+    }
+
+    .strengths li::marker { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Jonathan Ie</h1>
+    <p class="headline">Software Developer · AI Enthusiast</p>
+    <div class="contact">
+      <span><b>Email</b> <a href="mailto:jnthnie@gmail.com">jnthnie@gmail.com</a></span>
+      <span><b>LinkedIn</b> <a href="https://www.linkedin.com/in/jonathan-ie/">linkedin.com/in/jonathan-ie</a></span>
+      <span><b>GitHub</b> <a href="https://github.com/JoePlayer911">github.com/JoePlayer911</a></span>
+      <span><b>Portfolio</b> <a href="https://joeplayer911.github.io/cv/">joeplayer911.github.io/cv</a></span>
+    </div>
+  </header>
+
+  <section>
+    <h2>Profile</h2>
+    <p class="summary">
+      Web developer working mostly in JavaScript and Python. Built the website and an AI receptionist for my
+      dad’s computer store, and a Live2D character that chats through an LLM and talks back with text-to-speech.
+      I like making small, practical things that people actually use, and I pick up new tools when a project
+      calls for them.
+    </p>
+  </section>
+
+  <section>
+    <h2>Skills</h2>
+    <dl class="skills">
+      <dt>Advanced</dt>
+      <dd>HTML5 &amp; CSS3 (responsive layouts, custom properties, animation) · JavaScript (ES6+, DOM, Fetch, async/await)</dd>
+      <dt>Proficient</dt>
+      <dd>Python · TensorFlow</dd>
+      <dt>Working knowledge</dt>
+      <dd>Node.js</dd>
+      <dt>AI integration</dt>
+      <dd>LLM chat APIs &amp; prompt design · Text-to-speech (Gemini TTS, ElevenLabs) · Conversational assistants</dd>
+      <dt>Libraries &amp; tools</dt>
+      <dd>Live2D Cubism SDK · PixiJS · Intersection Observer API · Git &amp; GitHub · GitHub Pages · PythonAnywhere</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Projects</h2>
+
+    <div class="project">
+      <div class="project__head">
+        <span class="project__title">MACE <span class="project__role">— LLM Hardware-Design Benchmark (ongoing research)</span></span>
+        <span class="project__stack">Python · FastAPI · React · llama.cpp</span>
+      </div>
+      <ul>
+        <li>Turns a local open-weight LLM into a Verilog design agent: generates an RTL module, simulates it with iverilog, feeds errors back and evolves candidates with the OpenEvolve genetic framework until one passes.</li>
+        <li>Keeps dataset, generation strategy and judge as independent choices, so methods from different papers can be compared on the same problems (VerilogEval, RTLLM, CVDP, FIPS specs).</li>
+        <li>Trusts AI-written testbenches only after mutation testing: the correct design is deliberately broken and the testbench must catch it. FastAPI + React UI with live job monitoring and scoreboards.</li>
+      </ul>
+    </div>
+
+    <div class="project">
+      <div class="project__head">
+        <span class="project__title">Lidya AI <span class="project__role">— AI Virtual Receptionist for Logic Computer</span></span>
+        <span class="project__stack">Python · LLM</span>
+      </div>
+      <ul>
+        <li>Built “Lidya”, an AI receptionist that greets visitors and answers customer enquiries for Logic Computer, a family-owned computer store, giving customers a friendly, trustworthy first point of contact.</li>
+      </ul>
+    </div>
+
+    <div class="project">
+      <div class="project__head">
+        <span class="project__title">Logic Computer <span class="project__role">— Business Website</span></span>
+        <span class="project__stack">Python · HTML/CSS · JS</span>
+      </div>
+      <ul>
+        <li>Designed and launched the website for a family-owned computer store, taking the business online and giving customers a place to find it.</li>
+        <li>Deployed and maintained the site (and the Lidya assistant) as a Python web app on PythonAnywhere.</li>
+      </ul>
+    </div>
+
+    <div class="project">
+      <div class="project__head">
+        <span class="project__title">Live2D AI Companion <span class="project__role">— Talking Animated Character</span></span>
+        <span class="project__stack">JavaScript · Live2D · PixiJS</span>
+      </div>
+      <ul>
+        <li>Built an interactive Live2D character that chats through a large language model and speaks its replies aloud with Gemini text-to-speech.</li>
+        <li>Added optional ElevenLabs voices through a “bring your own key” design: keys stay in the visitor’s browser and are never stored or proxied by the site.</li>
+      </ul>
+    </div>
+
+    <div class="project">
+      <div class="project__head">
+        <span class="project__title">Personal Portfolio <span class="project__role">— joeplayer911.github.io/cv</span></span>
+        <span class="project__stack">HTML · CSS · JavaScript</span>
+      </div>
+      <ul>
+        <li>Responsive portfolio site in vanilla HTML, CSS and JavaScript with no framework or build step: CSS custom properties, scroll-reveal via the Intersection Observer API, and a data-driven project grid.</li>
+        <li>Zero-secret architecture: no API keys in the codebase, so the whole repository can be public.</li>
+      </ul>
+    </div>
+  </section>
+
+
+</body>
+</html>

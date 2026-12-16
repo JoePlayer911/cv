@@ -2,8 +2,11 @@
    shared.js — Centralized utilities for Jonathan Ie's project pages
 
    Sections:
-     1. Curriculum registry  — built-in HSK sheets + any Google Sheet link a
-                               visitor pastes (saved in their browser).
+     1. Curriculum registry  — built-in HSK sheets, built-in TOEIC (English)
+                               lists from toeic.js, and any Google Sheet link
+                               a visitor pastes (saved in their browser).
+                               Every level has a `lang` ('zh' or 'en'); games
+                               only see Mandarin unless they opt in to English.
      2. Vocabulary fetching  — keyless gviz CSV export, cached, validated.
      3. Level <select> + "Add a sheet link" dialog, shared by every game.
      4. Learning progress    — per-word Leitner boxes shared across games.
@@ -30,6 +33,8 @@ const VOCAB_CACHE_PREFIX = 'vocabCache2:';
 const CUSTOM_SHEETS_KEY = 'customVocabSheets';
 const ACTIVE_SHEET_KEY = 'activeVocabSheet';
 const ADD_SHEET_OPTION = '__add_sheet__';
+const ACTIVE_SHEET_EN_KEY = 'activeVocabSheetEn';
+const ACTIVE_LANG_KEY = 'activeVocabLang';
 
 /** Built-in curricula (their vocab lives on a tab named "vocabs"). */
 const BUILTIN_LEVELS = [
@@ -39,7 +44,21 @@ const BUILTIN_LEVELS = [
   { id: '1xSrE6yfKhaOhhKn1uoy8M0oi1rdvsqlLlLLLccuiTTQ', label: 'HSK 4' },
   { id: '1tL5c0P0iNlx-lBSuI3P_4Nwr5R39pD505G4P6ekMR58', label: 'HSK 5' },
   { id: '1w_nu8tAJ6Gqts7gHyeL79e6LYPfQaVfUkMkY2MbeOdI', label: "Jojo's Level" },
+].map(l => ({ ...l, lang: 'zh' }));
+
+/**
+ * Built-in English curricula, by TOEIC certificate colour band. Their words
+ * (and TOEIC Part 5-style sentence items) live in toeic.js — no sheet needed.
+ * Only games that pass { langs: ['zh', 'en'] } to populateLevelSelect see them.
+ */
+const TOEIC_LEVELS = [
+  { id: 'toeic-brown', label: 'TOEIC Brown · 220–465', lang: 'en' },
+  { id: 'toeic-green', label: 'TOEIC Green · 470–725', lang: 'en' },
+  { id: 'toeic-blue',  label: 'TOEIC Blue · 730–855',  lang: 'en' },
+  { id: 'toeic-gold',  label: 'TOEIC Gold · 860–990',  lang: 'en' },
 ];
+
+const LANG_NAMES = { zh: 'Mandarin', en: 'English' };
 
 /**
  * Every selectable curriculum: built-ins followed by the visitor's own
@@ -47,7 +66,7 @@ const BUILTIN_LEVELS = [
  * every game passes to fetchVocabularyFromSheet() — for custom sheets it
  * is "<spreadsheetId>~<gid>".
  */
-const VOCAB_LEVELS = BUILTIN_LEVELS.map(l => ({ ...l }));
+const VOCAB_LEVELS = [...BUILTIN_LEVELS, ...TOEIC_LEVELS].map(l => ({ ...l }));
 
 function readCustomSheets() {
   try {
@@ -66,7 +85,17 @@ function syncCustomLevels() {
   for (let i = VOCAB_LEVELS.length - 1; i >= 0; i--) {
     if (VOCAB_LEVELS[i].custom) VOCAB_LEVELS.splice(i, 1);
   }
-  readCustomSheets().forEach(s => VOCAB_LEVELS.push({ id: s.id, label: s.label, custom: true }));
+  readCustomSheets().forEach(s => VOCAB_LEVELS.push({ id: s.id, label: s.label, custom: true, lang: s.lang === 'en' ? 'en' : 'zh' }));
+}
+
+/** 'zh' or 'en' for a level key (unknown keys count as Mandarin). */
+function levelLang(key) {
+  const found = VOCAB_LEVELS.find(l => l.id === key);
+  return found ? found.lang : 'zh';
+}
+
+function isToeicLevel(key) {
+  return TOEIC_LEVELS.some(l => l.id === key);
 }
 
 /**
@@ -89,6 +118,7 @@ function levelKeyFor(sheetId, gid) {
 
 /** Resolve a level key to what the fetcher needs. */
 function resolveLevelKey(key) {
+  if (isToeicLevel(key)) return { sheetId: null, gid: null, builtin: true, inline: true };
   const builtin = BUILTIN_LEVELS.find(l => l.id === key);
   if (builtin) return { sheetId: key, gid: null, builtin: true };
   const [sheetId, gid] = String(key).split('~');
@@ -96,22 +126,25 @@ function resolveLevelKey(key) {
 }
 
 /** Save a custom sheet link. Returns its level key. */
-function addCustomSheet(link, label) {
+function addCustomSheet(link, label, lang = 'zh') {
   const parsed = parseSheetLink(link);
   if (!parsed) throw new Error('That does not look like a Google Sheets link.');
   const id = levelKeyFor(parsed.sheetId, parsed.gid);
   const list = readCustomSheets().filter(s => s.id !== id);
   const cleanLabel = String(label || '').trim().slice(0, 40) || `My sheet ${list.length + 1}`;
-  list.push({ id, label: cleanLabel, addedAt: Date.now() });
+  list.push({ id, label: cleanLabel, addedAt: Date.now(), lang: lang === 'en' ? 'en' : 'zh' });
   writeCustomSheets(list);
   syncCustomLevels();
   return id;
 }
 
 function removeCustomSheet(key) {
+  const lang = levelLang(key);
   writeCustomSheets(readCustomSheets().filter(s => s.id !== key));
   syncCustomLevels();
-  if (getActiveLevel() === key) setActiveLevel(BUILTIN_LEVELS[0].id);
+  try {
+    if (localStorage.getItem(activeKeyFor(lang)) === key) localStorage.removeItem(activeKeyFor(lang));
+  } catch { /* ignore */ }
 }
 
 function getLevelLabel(key) {
@@ -119,17 +152,35 @@ function getLevelLabel(key) {
   return found ? found.label : 'Custom sheet';
 }
 
-/** The curriculum the visitor last picked (shared by every game). */
-function getActiveLevel() {
+function activeKeyFor(lang) {
+  return lang === 'en' ? ACTIVE_SHEET_EN_KEY : ACTIVE_SHEET_KEY;
+}
+
+/**
+ * The curriculum the visitor last picked (shared by every game). Mandarin and
+ * English choices are remembered separately, so picking a TOEIC list in an
+ * English-capable game never changes what the Mandarin-only games load.
+ * Pass { langs: ['zh', 'en'] } to get the most recent choice of either.
+ */
+function getActiveLevel({ langs = ['zh'] } = {}) {
+  const ok = key => key && VOCAB_LEVELS.some(l => l.id === key && langs.includes(l.lang));
   try {
-    const key = localStorage.getItem(ACTIVE_SHEET_KEY);
-    if (key && VOCAB_LEVELS.some(l => l.id === key)) return key;
+    const last = localStorage.getItem(ACTIVE_LANG_KEY);
+    const order = langs.includes(last) ? [last, ...langs.filter(l => l !== last)] : langs;
+    for (const lang of order) {
+      const key = localStorage.getItem(activeKeyFor(lang));
+      if (ok(key)) return key;
+    }
   } catch { /* ignore */ }
-  return VOCAB_LEVELS[0].id;
+  return (VOCAB_LEVELS.find(l => langs.includes(l.lang)) || VOCAB_LEVELS[0]).id;
 }
 
 function setActiveLevel(key) {
-  try { localStorage.setItem(ACTIVE_SHEET_KEY, key); } catch { /* ignore */ }
+  const lang = levelLang(key);
+  try {
+    localStorage.setItem(activeKeyFor(lang), key);
+    localStorage.setItem(ACTIVE_LANG_KEY, lang);
+  } catch { /* ignore */ }
 }
 
 /** A link that opens `page` with this curriculum pre-loaded. */
@@ -141,6 +192,7 @@ function curriculumShareLink(key, page = '') {
   if (!builtin) {
     base.searchParams.set('sheet', `https://docs.google.com/spreadsheets/d/${sheetId}/edit#gid=${gid}`);
     base.searchParams.set('name', getLevelLabel(key));
+    if (levelLang(key) === 'en') base.searchParams.set('lang', 'en');
   } else {
     base.searchParams.set('level', getLevelLabel(key));
   }
@@ -148,7 +200,8 @@ function curriculumShareLink(key, page = '') {
 }
 
 /**
- * ?sheet=<google sheets link or id>&name=<label>  → adds + activates it.
+ * ?sheet=<google sheets link or id>&name=<label>  → adds + activates it
+ *                                                  (&lang=en for an English list).
  * ?level=HSK 2                                     → activates a built-in.
  * Lets a teacher share one link that sets every game to their word list.
  */
@@ -157,7 +210,7 @@ function applyCurriculumFromUrl() {
     const params = new URLSearchParams(location.search);
     const sheet = params.get('sheet');
     if (sheet && parseSheetLink(sheet)) {
-      setActiveLevel(addCustomSheet(sheet, params.get('name') || 'Shared sheet'));
+      setActiveLevel(addCustomSheet(sheet, params.get('name') || 'Shared sheet', params.get('lang') === 'en' ? 'en' : 'zh'));
       return;
     }
     const level = params.get('level');
@@ -201,6 +254,21 @@ const FALLBACK_VOCAB = [
   { vocab: '电脑', pinyin: 'diàn nǎo', meaning: 'computer', pass: 0 },
   { vocab: '手机', pinyin: 'shǒu jī', meaning: 'mobile phone', pass: 0 },
 ];
+
+const FALLBACK_VOCAB_EN = [
+  ['schedule', 'n.', 'a plan of times for events or tasks'],
+  ['deadline', 'n.', 'the latest time to finish something'],
+  ['colleague', 'n.', 'a person you work with'],
+  ['receipt', 'n.', 'a paper showing that you have paid'],
+  ['invoice', 'n.', 'a bill listing goods and the amount owed'],
+  ['postpone', 'v.', 'to move to a later time'],
+  ['negotiate', 'v.', 'to discuss in order to reach an agreement'],
+  ['available', 'adj.', 'free to be used or seen'],
+  ['refund', 'n.', 'money given back to a customer'],
+  ['venue', 'n.', 'the place where an event happens'],
+  ['submit', 'v.', 'to hand in for approval'],
+  ['urgent', 'adj.', 'needing attention immediately'],
+].map(([vocab, pos, meaning]) => ({ vocab, pinyin: '', pos, meaning, pass: 0, lang: 'en' }));
 
 /** Last fetch error per level key (null when the last fetch succeeded). */
 const vocabFetchErrors = {};
@@ -264,24 +332,31 @@ const HAN_RE = /\p{Script=Han}/u;
 function looksLikeHeaderRow(row) {
   const a = (row[0] || '').trim();
   const b = (row[1] || '').trim();
-  if (/^(vocab|word|chinese|hanzi|character|term|汉字|漢字|词|詞|中文|生词|生詞)/i.test(a)) return true;
-  if (/^pinyin$|^拼音$/i.test(b)) return true;
+  if (/^(vocab|word|chinese|hanzi|character|term|english|汉字|漢字|词|詞|中文|生词|生詞)/i.test(a)) return true;
+  if (/^pinyin$|^拼音$|^(part of speech|pos|type)$/i.test(b)) return true;
   return false;
 }
 
-/** Turn raw CSV rows (A word, B pinyin, C meaning, D pass) into vocab items. */
-function rowsToVocab(rows) {
+/**
+ * Turn raw CSV rows into vocab items.
+ *   Mandarin: A word, B pinyin, C meaning, D pass.
+ *   English:  A word, B part of speech (optional), C meaning.
+ */
+function rowsToVocab(rows, lang = 'zh') {
   if (rows.length && looksLikeHeaderRow(rows[0])) rows = rows.slice(1);
   const seen = new Set();
   const data = [];
   rows.forEach(r => {
-    const item = {
-      vocab: (r[0] || '').trim(),
-      pinyin: (r[1] || '').trim().normalize('NFC'),
-      meaning: (r[2] || '').trim(),
-      pass: parseInt(r[3], 10) || 0,
-    };
+    const item = lang === 'en'
+      ? { vocab: (r[0] || '').trim(), pinyin: '', pos: (r[1] || '').trim(), meaning: (r[2] || '').trim(), pass: 0, lang: 'en' }
+      : {
+        vocab: (r[0] || '').trim(),
+        pinyin: (r[1] || '').trim().normalize('NFC'),
+        meaning: (r[2] || '').trim(),
+        pass: parseInt(r[3], 10) || 0,
+      };
     if (!item.vocab || (!item.pinyin && !item.meaning)) return;
+    if (lang === 'en' && !item.meaning) return;
     if (seen.has(item.vocab)) return;
     seen.add(item.vocab);
     data.push(item);
@@ -306,6 +381,18 @@ async function fetchSheetCsv(sheetId, { sheetName, gid }) {
 async function loadVocabulary(levelKey, opts = {}) {
   const { forceRefresh = false } = opts;
   const key = levelKey || getActiveLevel();
+  const lang = opts.lang || levelLang(key);
+  const fallbackList = lang === 'en' ? FALLBACK_VOCAB_EN : FALLBACK_VOCAB;
+
+  if (isToeicLevel(key)) {
+    const list = typeof TOEIC_VOCAB !== 'undefined' && TOEIC_VOCAB[key];
+    if (list && list.length) {
+      vocabFetchErrors[key] = null;
+      return { words: list.map(w => ({ ...w })), error: null, fallback: false };
+    }
+    vocabFetchErrors[key] = 'The TOEIC word list (toeic.js) did not load.';
+    return { words: fallbackList, error: vocabFetchErrors[key], fallback: true };
+  }
 
   if (!forceRefresh) {
     const cached = vocabCacheGet(key);
@@ -327,15 +414,19 @@ async function loadVocabulary(levelKey, opts = {}) {
     } else {
       text = await fetchSheetCsv(sheetId, { gid });
     }
-    const data = rowsToVocab(parseCsv(text));
-    if (!data.length) throw new Error('No words found. Put Chinese in column A, pinyin in B and the meaning in C.');
+    const data = rowsToVocab(parseCsv(text), lang);
+    if (!data.length) {
+      throw new Error(lang === 'en'
+        ? 'No words found. Put the English word in column A, the part of speech in B (optional) and the meaning in C.'
+        : 'No words found. Put Chinese in column A, pinyin in B and the meaning in C.');
+    }
     vocabCacheSet(key, data);
     vocabFetchErrors[key] = null;
     return { words: data, error: null, fallback: false };
   } catch (err) {
     console.error('[shared.js] Vocabulary fetch failed, using offline sample list:', err);
     vocabFetchErrors[key] = err.message || String(err);
-    return { words: FALLBACK_VOCAB, error: vocabFetchErrors[key], fallback: true };
+    return { words: fallbackList, error: vocabFetchErrors[key], fallback: true };
   }
 }
 
@@ -390,6 +481,9 @@ function injectSharedUiStyles() {
     .cv-dialog__saved li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .cv-dialog__saved li button{min-height:30px;padding:2px 10px;font-size:.8rem}
     .cv-dialog code{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:6px}
+    .cv-dialog__langs{display:flex;gap:16px;margin:4px 0 2px}
+    .cv-dialog__langs label{display:flex;align-items:center;gap:6px;margin:0;color:inherit;font-size:.9rem;cursor:pointer}
+    .cv-dialog__langs input{width:auto;min-height:0}
   `;
   document.head.appendChild(style);
 }
@@ -412,16 +506,21 @@ function showVocabNotice(message) {
  * previews a few words) before saving. Resolves to the new level key, or null
  * if the visitor cancelled.
  */
-function openSheetLinkDialog() {
+function openSheetLinkDialog({ langs = ['zh'] } = {}) {
   injectSharedUiStyles();
+  const offerEnglish = langs.includes('en');
   return new Promise(resolve => {
     const overlay = document.createElement('div');
     overlay.className = 'cv-dialog-overlay';
     overlay.innerHTML = `
       <div class="cv-dialog" role="dialog" aria-modal="true" aria-labelledby="cv-dialog-title">
         <h2 id="cv-dialog-title">Use your own word list</h2>
-        <p>Paste a Google Sheets link. Column <code>A</code> = Chinese, <code>B</code> = pinyin, <code>C</code> = meaning.
-           Share it as <b>Anyone with the link → Viewer</b>. It's saved in this browser and every game can use it.</p>
+        <p id="cv-sheet-help"></p>
+        ${offerEnglish ? `
+        <div class="cv-dialog__langs" role="radiogroup" aria-label="Language of the list">
+          <label><input type="radio" name="cv-sheet-lang" value="zh" checked /> Mandarin</label>
+          <label><input type="radio" name="cv-sheet-lang" value="en" /> English</label>
+        </div>` : ''}
         <label for="cv-sheet-link">Google Sheets link</label>
         <input id="cv-sheet-link" type="url" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off" spellcheck="false" />
         <label for="cv-sheet-name">Name (optional)</label>
@@ -442,9 +541,21 @@ function openSheetLinkDialog() {
     const preview = overlay.querySelector('#cv-sheet-preview');
     const addBtn = overlay.querySelector('#cv-sheet-add');
     const savedWrap = overlay.querySelector('#cv-sheet-saved-wrap');
+    const help = overlay.querySelector('#cv-sheet-help');
+    const chosenLang = () => {
+      const checked = overlay.querySelector('input[name="cv-sheet-lang"]:checked');
+      return checked && checked.value === 'en' ? 'en' : 'zh';
+    };
+    function renderHelp() {
+      help.innerHTML = chosenLang() === 'en'
+        ? 'Paste a Google Sheets link. Column <code>A</code> = English word, <code>B</code> = part of speech (optional), <code>C</code> = meaning. Share it as <b>Anyone with the link → Viewer</b>. It\'s saved in this browser.'
+        : 'Paste a Google Sheets link. Column <code>A</code> = Chinese, <code>B</code> = pinyin, <code>C</code> = meaning. Share it as <b>Anyone with the link → Viewer</b>. It\'s saved in this browser and every game can use it.';
+    }
+    renderHelp();
+    overlay.querySelectorAll('input[name="cv-sheet-lang"]').forEach(r => r.addEventListener('change', renderHelp));
 
     function renderSaved() {
-      const saved = readCustomSheets();
+      const saved = readCustomSheets().filter(s => langs.includes(s.lang === 'en' ? 'en' : 'zh'));
       savedWrap.innerHTML = saved.length
         ? `<label>Your saved sheets</label><ul class="cv-dialog__saved">${saved.map(s =>
             `<li><span>${escapeHtml(s.label)}</span><button type="button" data-remove="${escapeHtml(s.id)}">Remove</button></li>`).join('')}</ul>`
@@ -478,7 +589,8 @@ function openSheetLinkDialog() {
       status.className = 'cv-dialog__status';
       status.textContent = 'Checking your sheet…';
       const key = levelKeyFor(parsed.sheetId, parsed.gid);
-      const result = await loadVocabulary(key, { forceRefresh: true });
+      const lang = chosenLang();
+      const result = await loadVocabulary(key, { forceRefresh: true, lang });
       addBtn.disabled = false;
       if (result.fallback) {
         status.className = 'cv-dialog__status is-error';
@@ -489,8 +601,10 @@ function openSheetLinkDialog() {
       status.className = 'cv-dialog__status is-ok';
       status.textContent = `✓ Found ${words.length} words.`;
       preview.innerHTML = words.slice(0, 5)
-        .map(w => `<span>${escapeHtml(w.vocab)} · ${pinyinHtml(w.pinyin)} · ${escapeHtml(w.meaning)}</span>`).join('');
-      const savedKey = addCustomSheet(linkInput.value, nameInput.value);
+        .map(w => lang === 'en'
+          ? `<span>${escapeHtml(w.vocab)}${w.pos ? ` · <i>${escapeHtml(w.pos)}</i>` : ''} · ${escapeHtml(w.meaning)}</span>`
+          : `<span>${escapeHtml(w.vocab)} · ${pinyinHtml(w.pinyin)} · ${escapeHtml(w.meaning)}</span>`).join('');
+      const savedKey = addCustomSheet(linkInput.value, nameInput.value, lang);
       setActiveLevel(savedKey);
       setTimeout(() => close(savedKey), 900);
     }
@@ -500,25 +614,38 @@ function openSheetLinkDialog() {
   });
 }
 
+function selectLangs(selectEl) {
+  const langs = String(selectEl.dataset.cvLangs || 'zh').split(',').filter(l => l === 'zh' || l === 'en');
+  return langs.length ? langs : ['zh'];
+}
+
 function fillLevelOptions(selectEl, selected) {
-  const builtins = VOCAB_LEVELS.filter(l => !l.custom);
-  const customs = VOCAB_LEVELS.filter(l => l.custom);
+  const langs = selectLangs(selectEl);
+  const levels = VOCAB_LEVELS.filter(l => langs.includes(l.lang));
   const opt = l => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.label)}</option>`;
+  const group = (label, list) => (list.length ? `<optgroup label="${escapeHtml(label)}">${list.map(opt).join('')}</optgroup>` : '');
+  const customs = levels.filter(l => l.custom);
+  const customLabel = l => (langs.length > 1 ? { ...l, label: `${l.label} (${LANG_NAMES[l.lang]})` } : l);
   selectEl.innerHTML =
-    `<optgroup label="Built-in">${builtins.map(opt).join('')}</optgroup>` +
-    (customs.length ? `<optgroup label="My sheets">${customs.map(opt).join('')}</optgroup>` : '') +
+    (langs.length > 1
+      ? group('Mandarin · HSK', levels.filter(l => !l.custom && l.lang === 'zh')) +
+        group('English · TOEIC', levels.filter(l => !l.custom && l.lang === 'en'))
+      : group('Built-in', levels.filter(l => !l.custom))) +
+    group('My sheets', customs.map(customLabel)) +
     `<option value="${ADD_SHEET_OPTION}">➕ Use my own Google Sheet link…</option>`;
-  selectEl.value = VOCAB_LEVELS.some(l => l.id === selected) ? selected : VOCAB_LEVELS[0].id;
+  selectEl.value = levels.some(l => l.id === selected) ? selected : (levels[0] || VOCAB_LEVELS[0]).id;
 }
 
 /**
  * Fill a <select> with every curriculum (built-in + saved sheet links) and an
  * "add a sheet link" entry that opens the paste dialog. The choice is
  * remembered and shared across all games. Returns the element for chaining.
+ * Pass { langs: ['zh', 'en'] } to also offer the English (TOEIC) lists.
  */
-function populateLevelSelect(selectEl) {
+function populateLevelSelect(selectEl, { langs } = {}) {
   injectSharedUiStyles();
-  fillLevelOptions(selectEl, getActiveLevel());
+  if (langs || !selectEl.dataset.cvLangs) selectEl.dataset.cvLangs = (langs || ['zh']).join(',');
+  fillLevelOptions(selectEl, getActiveLevel({ langs: selectLangs(selectEl) }));
   if (selectEl.dataset.cvWired) return selectEl;
   selectEl.dataset.cvWired = '1';
   let previous = selectEl.value;
@@ -530,7 +657,7 @@ function populateLevelSelect(selectEl) {
       return;
     }
     e.stopImmediatePropagation();
-    const key = await openSheetLinkDialog();
+    const key = await openSheetLinkDialog({ langs: selectLangs(selectEl) });
     document.querySelectorAll('select[data-cv-wired]').forEach(s => {
       fillLevelOptions(s, s === selectEl ? (key || previous) : s.value);
     });
@@ -792,6 +919,46 @@ function speakChinese(text, { rate = 0.85, interrupt = true } = {}) {
   } catch {
     return false;
   }
+}
+
+let enVoice = null;
+
+function findEnglishVoice() {
+  if (typeof speechSynthesis === 'undefined') return null;
+  const voices = speechSynthesis.getVoices();
+  const score = v => {
+    const lang = (v.lang || '').toLowerCase().replace('_', '-');
+    if (!/^en/.test(lang)) return -1;
+    let s = 0;
+    if (/en-us|en-gb/.test(lang)) s += 2;
+    if (/google|natural|neural|online/i.test(v.name)) s += 2;
+    return s;
+  };
+  enVoice = voices.filter(v => score(v) >= 0).sort((a, b) => score(b) - score(a))[0] || null;
+  return enVoice;
+}
+
+/** Speak English text. Returns false if speech isn't possible here. */
+function speakEnglish(text, { rate = 0.95, interrupt = true } = {}) {
+  if (typeof speechSynthesis === 'undefined' || !text) return false;
+  const voice = enVoice || findEnglishVoice();
+  try {
+    if (interrupt) speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = voice ? voice.lang : 'en-US';
+    if (voice) u.voice = voice;
+    u.rate = rate;
+    speechSynthesis.speak(u);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Speak a vocab item in its own language. */
+function speakWord(item, opts) {
+  if (!item) return false;
+  return item.lang === 'en' ? speakEnglish(item.vocab, opts) : speakChinese(item.vocab, opts);
 }
 
 /* ==========================================================================
