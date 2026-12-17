@@ -19,7 +19,7 @@ Accessible from the Projects section of the main page (`index.html`):
 1. **Inkbridge 墨桥** — a two-player hex strategy duel (pass & play, vs computer, or online by room code). Every tile is a word or a TOEIC-style sentence item; fast answers seal tiles permanently, misses can be stolen, inked tiles can be contested, and veiled tiles grant an extra move. Plays in Mandarin (HSK) or English (TOEIC: vocabulary plus tenses, word forms, prepositions, conjunctions, clauses, passive, conditionals and more).
 2. **Word Dragon 字龙** — snake reimagined as a dragon that must eat characters in the right order to spell each word, dodging decoys.
 3. **Night Market 夜市** — a 7-night street-food stall management game where customers order by meaning, pinyin, or out loud and every dish is a word.
-4. **Vocab Duel Arena** — live 1v1 vocabulary battles over a room code.
+4. **Vocab Duel Arena** — a 2D word fighting game. Throw a jab, hook, heavy or special; you and your rival each get a question (harder moves = longer words, typing, grammar) and whoever answers first lands the hit or blocks it. Three original fighters with canvas animation ([`fighters.js`](fighters.js)), parries, clashes, combos, best of 3, vs a bot (Easy/Normal/Hard) or online by room code with latency-fair timing.
 5. **Vocab Royale: Survival Arena** — a canvas typing-survival game with escalating waves and AI-riddled boss fights.
 6. **Memory Grid Speedrun** — a timed, daily-seeded memory-match game.
 7. **Live2D + AI Voice Demo** — an interactive Live2D avatar hooked up to an LLM and (optionally, with your own key) the ElevenLabs Voice API (`gemini.html`).
