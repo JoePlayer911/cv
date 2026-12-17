@@ -19,13 +19,12 @@ Accessible from the Projects section of the main page (`index.html`):
 1. **Inkbridge 墨桥** — a two-player hex strategy duel (pass & play, vs computer, or online by room code). Every tile is a word or a TOEIC-style sentence item; fast answers seal tiles permanently, misses can be stolen, inked tiles can be contested, and veiled tiles grant an extra move. Plays in Mandarin (HSK) or English (TOEIC: vocabulary plus tenses, word forms, prepositions, conjunctions, clauses, passive, conditionals and more).
 2. **Word Dragon 字龙** — snake reimagined as a dragon that must eat characters in the right order to spell each word, dodging decoys.
 3. **Night Market 夜市** — a 7-night street-food stall management game where customers order by meaning, pinyin, or out loud and every dish is a word.
-4. **Hanzidle** — a Wordle-style daily vocabulary deduction puzzle with a shared daily leaderboard.
-5. **Vocab Duel Arena** — live 1v1 vocabulary battles over a room code.
-6. **Vocab Royale: Survival Arena** — a canvas typing-survival game with escalating waves and AI-riddled boss fights.
-7. **Memory Grid Speedrun** — a timed, daily-seeded memory-match game.
-8. **Live2D + AI Voice Demo** — an interactive Live2D avatar hooked up to an LLM and (optionally, with your own key) the ElevenLabs Voice API (`gemini.html`).
+4. **Vocab Duel Arena** — live 1v1 vocabulary battles over a room code.
+5. **Vocab Royale: Survival Arena** — a canvas typing-survival game with escalating waves and AI-riddled boss fights.
+6. **Memory Grid Speedrun** — a timed, daily-seeded memory-match game.
+7. **Live2D + AI Voice Demo** — an interactive Live2D avatar hooked up to an LLM and (optionally, with your own key) the ElevenLabs Voice API (`gemini.html`).
 
-Older, retired game pages (including Story Forge, parked for now) live in `old/` (gitignored — kept locally for reference, not published).
+Older, retired game pages (including Story Forge, parked for now, and Hanzidle) live in `old/` (gitignored — kept locally for reference, not published).
 
 ## Use Your Own Word List
 

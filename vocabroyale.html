@@ -9,6 +9,7 @@
   <title>Vocab Royale: Survival Arena</title>
   <link rel="stylesheet" href="projects.css" />
   <link rel="stylesheet" href="games.css" />
+  <script src="toeic.js" defer></script>
   <script src="shared.js" defer></script>
   <script src="llm.js" defer></script>
   <script type="module" src="firebase-client.js"></script>
@@ -272,6 +273,101 @@
 
     #new-best-badge { margin-bottom: 12px; }
 
+    /* ---------- English (TOEIC) challenges ---------- */
+    .vr-why {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(100% + 8px);
+      background: rgba(12, 8, 5, 0.9);
+      border: 1px solid rgba(245, 197, 66, 0.45);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      color: #ffe9d6;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      pointer-events: none;
+    }
+    .vr-why.show { opacity: 1; transform: none; }
+    .vr-why strong { color: var(--clr-gold, #f5c542); }
+    .vr-why--miss { border-color: rgba(239, 68, 68, 0.6); }
+    .vr-why--miss strong { color: #ff8a7a; }
+
+    #boss-card {
+      position: fixed;
+      top: calc(max(12px, env(safe-area-inset-top)) + 66px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92vw, 560px);
+      z-index: 75;
+      display: none;
+      pointer-events: none;
+      background: rgba(12, 8, 5, 0.86);
+      border: 1px solid rgba(249, 115, 22, 0.55);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      color: #ffe9d6;
+      text-align: center;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+    }
+
+    .vr-challenge-skill {
+      display: block;
+      font-style: normal;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--vr-fire-1);
+      margin-bottom: 4px;
+    }
+    .vr-challenge-prompt { display: block; font-style: normal; font-weight: 600; color: #fff4ea; }
+    .vr-challenge-riddle { display: block; }
+    .vr-challenge-options {
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      font-style: normal;
+    }
+    .vr-challenge-options li {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 2px 10px;
+    }
+    .vr-challenge-options--sentences { flex-direction: column; align-items: stretch; text-align: left; }
+    .vr-challenge-options--sentences li { border-radius: 10px; padding: 4px 10px; }
+    .vr-challenge-options b { color: var(--vr-fire-1); margin-right: 6px; }
+    .vr-challenge-ask {
+      display: block;
+      margin-top: 8px;
+      font-style: normal;
+      font-size: 0.8rem;
+      color: var(--clr-text-muted, #8fa4c4);
+    }
+    .vr-challenge-solved {
+      display: block;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-style: normal;
+      font-size: 0.85rem;
+      color: #bdf5c4;
+    }
+
+    @media (max-width: 420px) {
+      #boss-card { font-size: 0.84rem; padding: 8px 10px; top: calc(max(12px, env(safe-area-inset-top)) + 58px); }
+      .vr-why { font-size: 0.8rem; }
+    }
+
     #boss-modal .modal, #gameover-modal .modal { text-align: center; }
     #boss-hits-badge { margin-bottom: 6px; }
 
@@ -324,6 +420,7 @@
           wave summons a boss — solve its riddle and land 3 correct hits to bring it down. You
           have 5 lives; don't let anything reach the center!
         </p>
+        <p class="vr-hint" id="en-hint" style="display:none;"></p>
 
         <button id="begin-btn" class="btn btn--fire btn--block">Begin Survival</button>
       </div>
@@ -360,13 +457,16 @@
         autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" disabled />
       <button type="submit" id="send-btn" class="btn btn--fire">Attack</button>
     </form>
+    <div id="why-toast" class="vr-why" role="status" aria-live="polite"></div>
   </div>
+
+  <div id="boss-card" aria-live="polite"></div>
 
   <div id="boss-modal" class="modal-overlay" style="display:none;">
     <div class="modal">
       <h2 class="modal__title" id="boss-modal-title">Boss Incoming!</h2>
       <span class="badge" id="boss-hits-badge">Hits remaining: 3</span>
-      <p id="boss-riddle-text" class="vr-riddle">Summoning a riddle…</p>
+      <div id="boss-riddle-text" class="vr-riddle">Summoning a riddle…</div>
       <button id="boss-engage-btn" class="btn btn--fire btn--block" disabled>Engage!</button>
     </div>
   </div>
@@ -418,6 +518,12 @@
         { vocab: '书', pinyin: 'shū', meaning: 'book' },
       ];
 
+      /* English (TOEIC) mode: grammar elites and boss challenges. */
+      const GRAMMAR_ELITE_CHANCE = 0.22;
+      const GRAMMAR_ELITE_MIN_WAVE = 2;
+      const GRAMMAR_ELITE_SPEED = 0.5;
+      const WHY_TOAST_MS = 4800;
+
       const FALLBACK_BOSS_RIDDLES = [
         'I am the shape of an idea you already know. Find my name before I find you.',
         'Say what I mean, not what I am, and I shall crumble. Well? Speak up!',
@@ -454,6 +560,9 @@
       const inputContainer = document.getElementById('input-container');
       const typeForm = document.getElementById('type-form');
       const inputBox = document.getElementById('input-box');
+      const whyToast = document.getElementById('why-toast');
+      const bossCard = document.getElementById('boss-card');
+      const enHint = document.getElementById('en-hint');
 
       const bossModal = document.getElementById('boss-modal');
       const bossModalTitle = document.getElementById('boss-modal-title');
@@ -482,6 +591,10 @@
       let sheetId = '';
       let speedMultiplier = 1;
       let vocabPool = [];
+      let isEnglish = false;      // the active level is an English (TOEIC / English sheet) list
+      let grammarPool = [];       // TOEIC Part 5-style items (TOEIC levels only)
+      let grammarDeck = [];
+      let whyToastTimer = 0;
       let enemies = [];
       let effects = [];
       let score = 0, lives = STARTING_LIVES, wave = 1, killsInWave = 0, totalKills = 0;
@@ -600,15 +713,93 @@
       }
 
       /* ---------- Vocabulary ---------- */
+      function isEnglishLevel(id) {
+        return typeof levelLang === 'function' && levelLang(id) === 'en';
+      }
+
       async function loadVocabPool(id) {
+        const fallback = isEnglishLevel(id) && typeof FALLBACK_VOCAB_EN !== 'undefined' ? FALLBACK_VOCAB_EN : LOCAL_FALLBACK_VOCAB;
         try {
           if (typeof fetchVocabularyFromSheet !== 'function') throw new Error('shared.js not loaded');
           const data = await fetchVocabularyFromSheet(id);
-          return Array.isArray(data) && data.length ? data : LOCAL_FALLBACK_VOCAB;
+          return Array.isArray(data) && data.length ? data : fallback;
         } catch (err) {
           console.error('[vocabroyale] Could not load vocabulary, using built-in fallback list:', err);
-          return LOCAL_FALLBACK_VOCAB;
+          return fallback;
         }
+      }
+
+      /* ---------- English (TOEIC) helpers ---------- */
+      /** Case-insensitive, whitespace- and end-punctuation-tolerant answer form. */
+      function normAnswer(s) {
+        return String(s || '').toLowerCase().replace(/[\u2018\u2019]/g, "'")
+          .replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, '').trim();
+      }
+
+      function shuffled(arr) {
+        return typeof shuffleArray === 'function' ? shuffleArray(arr) : arr.slice().sort(() => Math.random() - 0.5);
+      }
+
+      /** Next grammar item from a shuffled deck (no repeats until the deck runs out). */
+      function nextGrammarItem(gapOnly) {
+        if (!grammarPool.length) return null;
+        for (let pass = 0; pass < 2; pass++) {
+          if (!grammarDeck.length) grammarDeck = shuffled(grammarPool);
+          const i = grammarDeck.findIndex(g => !gapOnly || g.skill !== 'Sentence');
+          if (i >= 0) return grammarDeck.splice(i, 1)[0];
+          grammarDeck = [];
+        }
+        return null;
+      }
+
+      /** A grammar challenge: the correct answer is options[0]; shown shuffled. */
+      function grammarChallenge(item) {
+        const options = shuffled(item.options);
+        const letter = 'ABCD'.charAt(options.indexOf(item.options[0]));
+        return { type: 'grammar', item, answer: item.options[0], options, letter };
+      }
+
+      function maskWord(word) {
+        return String(word).split('').map((c, i) => (i === 0 || !/[a-z]/i.test(c) ? c : '_')).join(' ');
+      }
+
+      function challengeMatches(ch, typed) {
+        const t = normAnswer(typed);
+        if (!t) return false;
+        if (t === normAnswer(ch.answer)) return true;
+        // Whole-sentence options are too long to retype: their letter also counts.
+        return ch.type === 'grammar' && ch.item.skill === 'Sentence' && t === ch.letter.toLowerCase();
+      }
+
+      function showWhyToast(html, isMiss) {
+        whyToast.innerHTML = html;
+        whyToast.classList.toggle('vr-why--miss', !!isMiss);
+        whyToast.classList.add('show');
+        clearTimeout(whyToastTimer);
+        whyToastTimer = setTimeout(() => whyToast.classList.remove('show'), WHY_TOAST_MS);
+      }
+
+      function hideWhyToast() {
+        clearTimeout(whyToastTimer);
+        whyToast.classList.remove('show');
+      }
+
+      function showGrammarWhy(item, isMiss) {
+        const lead = isMiss ? 'Missed — answer: ' : '';
+        showWhyToast(`${lead}<strong>${safeHtml(item.options[0])}</strong> — ${safeHtml(item.why || '')}`, isMiss);
+      }
+
+      function updateMenuHint() {
+        const id = levelSelect.value;
+        if (!isEnglishLevel(id)) {
+          enHint.style.display = 'none';
+          return;
+        }
+        const toeic = typeof isToeicLevel === 'function' && isToeicLevel(id);
+        enHint.textContent = toeic
+          ? 'English · TOEIC: type the English word on each enemy; its meaning is shown underneath. From wave 2, some enemies carry a blue TOEIC sentence card with a gap — type the missing word or phrase. Bosses test grammar and vocabulary riddles.'
+          : 'English: type the English word on each enemy; its meaning is shown underneath. Bosses ask a riddle about a word — type the word it describes.';
+        enHint.style.display = 'block';
       }
 
       function pickVocabItem(excludeVocab) {
@@ -631,6 +822,7 @@
       async function generateBossRiddle(boss) {
         const fallback = pickFallbackRiddle(boss);
         if (typeof callLlm !== 'function') return fallback;
+        if (isEnglish) return generateEnglishRiddle(boss, fallback);
         try {
           const text = await callLlm([
             { role: 'system', content: 'You are a playful boss enemy in a language-learning arena game. Given a vocabulary word and its meaning, write a short (1-2 sentence) riddle in English that describes the MEANING without saying the word itself, ending with a taunt. Keep it fun and G-rated.' },
@@ -639,6 +831,22 @@
           return (text && text.trim()) ? text.trim() : fallback;
         } catch (err) {
           console.warn('[vocabroyale] Boss riddle generation failed, using fallback riddle:', err);
+          return fallback;
+        }
+      }
+
+      async function generateEnglishRiddle(boss, fallback) {
+        try {
+          const text = await callLlm([
+            { role: 'system', content: 'You are a playful boss enemy in an English (TOEIC) vocabulary arena game. Given an English word and its meaning, write a short (1-2 sentence) riddle in English that describes the MEANING without using the word itself or any form of it, ending with a taunt. Keep it fun and G-rated.' },
+            { role: 'user', content: `Word: "${boss.vocab}"${boss.pos ? ` (${boss.pos})` : ''}. Meaning: "${boss.meaning}". Write the riddle now.` },
+          ], { timeoutMs: 12000 });
+          if (!text || !text.trim()) return fallback;
+          // Never let the riddle give the answer away.
+          const stem = boss.vocab.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          return text.trim().replace(new RegExp(stem + '\\w*', 'gi'), '_____');
+        } catch (err) {
+          console.warn('[vocabroyale] English boss riddle generation failed, using fallback riddle:', err);
           return fallback;
         }
       }
@@ -682,6 +890,8 @@
 
         hudBar.style.display = 'none';
         inputContainer.style.display = 'none';
+        bossCard.style.display = 'none';
+        hideWhyToast();
         inputBox.disabled = true;
         inputBox.blur();
 
@@ -725,12 +935,30 @@
         const y = player.y + Math.sin(angle) * spawnRadius;
         const waveSpeedBonus = Math.min(wave - 1, 20) * 0.035;
         const speed = 0.55 + Math.random() * 0.35 + waveSpeedBonus;
-        enemies.push({
+        const enemy = {
           x, y, drawX: x, drawY: y,
           vocab: item.vocab, pinyin: item.pinyin || '', meaning: item.meaning || '',
           speed, alive: true, isBoss: false,
           bobPhase: Math.random() * Math.PI * 2,
-        });
+        };
+        if (isEnglish) {
+          enemy.answer = item.vocab;
+          enemy.pos = item.pos || '';
+          const grammar = shouldSpawnGrammarElite() ? nextGrammarItem(true) : null;
+          if (grammar) {
+            enemy.isGrammar = true;
+            enemy.challenge = grammarChallenge(grammar);
+            enemy.answer = grammar.options[0];
+            enemy.speed = speed * GRAMMAR_ELITE_SPEED;
+          }
+        }
+        enemies.push(enemy);
+      }
+
+      /** At most one sentence enemy on the field, TOEIC levels only, from wave 2. */
+      function shouldSpawnGrammarElite() {
+        return grammarPool.length > 0 && wave >= GRAMMAR_ELITE_MIN_WAVE &&
+          !enemies.some(e => e.alive && e.isGrammar) && Math.random() < GRAMMAR_ELITE_CHANCE;
       }
 
       function createBossEnemy() {
@@ -741,9 +969,52 @@
           x: player.x + Math.cos(angle) * r, y: player.y + Math.sin(angle) * r,
           drawX: 0, drawY: 0, bobPhase: Math.random() * Math.PI * 2,
           vocab: item.vocab, pinyin: item.pinyin || '', meaning: item.meaning || '',
+          pos: item.pos || '',
           speed: 0.35 + Math.random() * 0.1,
           isBoss: true, alive: true, hitsRemaining: 3,
         };
+      }
+
+      /**
+       * English bosses: TOEIC levels alternate grammar / word riddle / grammar
+       * across the three hits; English sheets (no grammar items) use riddles.
+       */
+      function assignBossChallenge(boss) {
+        const phase = 3 - boss.hitsRemaining;
+        const grammar = phase !== 1 ? nextGrammarItem(false) : null;
+        if (grammar) {
+          boss.challenge = grammarChallenge(grammar);
+          boss.label = grammar.skill === 'Sentence' ? 'Which is correct?' : grammar.skill;
+        } else {
+          boss.challenge = { type: 'word', answer: boss.vocab, riddle: '' };
+          boss.label = maskWord(boss.vocab);
+        }
+      }
+
+      /** HTML for the boss challenge (boss modal and the in-fight card). */
+      function bossChallengeHtml(boss, withSolved) {
+        const ch = boss.challenge;
+        let html = '';
+        const solved = withSolved && boss.lastSolved;
+        if (solved) {
+          html += solved.type === 'grammar'
+            ? `<span class="vr-challenge-solved">Correct: <strong>${safeHtml(solved.answer)}</strong> — ${safeHtml(solved.item.why || '')}</span>`
+            : `<span class="vr-challenge-solved">Correct: <strong>${safeHtml(solved.answer)}</strong></span>`;
+        }
+        if (ch.type === 'grammar') {
+          const isSentence = ch.item.skill === 'Sentence';
+          html += `<span class="vr-challenge-skill">TOEIC · ${safeHtml(ch.item.skill)}</span>`;
+          html += `<span class="vr-challenge-prompt">${safeHtml(ch.item.prompt)}</span>`;
+          html += `<ul class="vr-challenge-options${isSentence ? ' vr-challenge-options--sentences' : ''}">` +
+            ch.options.map((o, i) => `<li>${isSentence ? `<b>${'ABCD'.charAt(i)}</b>` : ''}${safeHtml(o)}</li>`).join('') + '</ul>';
+          html += `<span class="vr-challenge-ask">${isSentence ? 'Type the letter of the correct sentence (A–D).' : 'Type the missing word or phrase.'}</span>`;
+        } else {
+          html += `<span class="vr-challenge-skill">Vocabulary riddle</span>`;
+          html += `<span class="vr-challenge-riddle">${safeHtml(ch.riddle || 'Summoning a riddle…')}</span>`;
+          const letters = boss.vocab.replace(/[^a-z]/gi, '').length;
+          html += `<span class="vr-challenge-ask">Type the word: ${safeHtml(maskWord(boss.vocab))} (${letters} letters)</span>`;
+        }
+        return html;
       }
 
       /**
@@ -796,6 +1067,10 @@
             e.y = player.y + Math.sin(angle2) * r2;
           } else {
             e.alive = false;
+            if (e.isGrammar) {
+              recordAnswer(sheetId, '§' + e.challenge.item.id, false);
+              showGrammarWhy(e.challenge.item, true);
+            }
             loseLife();
           }
         }
@@ -821,17 +1096,118 @@
         const scale = e.isBoss ? (1 + Math.sin(timestamp / 400) * 0.05) : 1;
         const size = (e.isBoss ? 260 : 120) * scale;
         if (slimeImg.complete && slimeImg.naturalWidth) {
-          ctx.drawImage(slimeImg, e.drawX - size / 2, e.drawY - size / 2, size, size);
+          if (e.isGrammar) {
+            ctx.save();
+            ctx.filter = 'hue-rotate(150deg) saturate(1.5)';
+            ctx.drawImage(slimeImg, e.drawX - size / 2, e.drawY - size / 2, size, size);
+            ctx.restore();
+          } else {
+            ctx.drawImage(slimeImg, e.drawX - size / 2, e.drawY - size / 2, size, size);
+          }
         }
-        ctx.font = `${e.isBoss ? 34 : 26}px 'Russo One', sans-serif`;
+        if (e.isGrammar) {
+          drawGrammarPanel(e, size);
+          return;
+        }
+        const label = isEnglish && e.label ? e.label : e.vocab;
+        ctx.font = isEnglish
+          ? `${e.isBoss ? 30 : (canvas.width < 480 ? 21 : 24)}px 'Russo One', sans-serif`
+          : `${e.isBoss ? 34 : 26}px 'Russo One', sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'bottom';
         ctx.lineWidth = e.isBoss ? 7 : 5;
         ctx.strokeStyle = e.isBoss ? 'rgba(0,0,0,0.75)' : 'rgba(0,0,0,0.6)';
         ctx.fillStyle = e.isBoss ? '#ffe27a' : '#d7ffd9';
-        ctx.strokeText(e.vocab, e.drawX, e.drawY - size * 0.42);
-        ctx.fillText(e.vocab, e.drawX, e.drawY - size * 0.42);
+        ctx.strokeText(label, e.drawX, e.drawY - size * 0.42);
+        ctx.fillText(label, e.drawX, e.drawY - size * 0.42);
+        if (isEnglish && !e.isBoss && e.meaning) drawMeaningCaption(e, size);
         if (e.isBoss) drawBossHp(e);
+      }
+
+      /** Split text into at most maxLines lines of maxWidth (current ctx font). */
+      function wrapCanvasText(text, maxWidth, maxLines) {
+        const words = String(text).split(/\s+/).filter(Boolean);
+        const lines = [];
+        let line = '';
+        for (let i = 0; i < words.length; i++) {
+          const test = line ? line + ' ' + words[i] : words[i];
+          if (ctx.measureText(test).width <= maxWidth || !line) { line = test; continue; }
+          lines.push(line);
+          line = words[i];
+          if (lines.length === maxLines) { line = ''; lines[maxLines - 1] += ' …'; break; }
+        }
+        if (line) lines.push(line);
+        return lines.slice(0, maxLines);
+      }
+
+      /** English mode: the word's meaning in small type under the slime. */
+      function drawMeaningCaption(e, size) {
+        ctx.save();
+        ctx.font = `600 ${canvas.width < 480 ? 12 : 13}px 'Inter', 'Segoe UI', sans-serif`;
+        const lines = wrapCanvasText((e.pos ? e.pos + ' ' : '') + e.meaning, Math.min(220, canvas.width * 0.55), 2);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.lineWidth = 3.5;
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+        ctx.fillStyle = '#ffe9d6';
+        const lh = canvas.width < 480 ? 15 : 16;
+        lines.forEach((ln, i) => {
+          const y = e.drawY + size * 0.36 + i * lh;
+          ctx.strokeText(ln, e.drawX, y);
+          ctx.fillText(ln, e.drawX, y);
+        });
+        ctx.restore();
+      }
+
+      function fillRoundRect(x, y, w, h, r) {
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      /**
+       * Sentence enemy: a card with the TOEIC sentence and its options, kept
+       * on-screen (clear of the HUD and input) so it can be read in time.
+       */
+      function drawGrammarPanel(e, size) {
+        const ch = e.challenge;
+        const small = canvas.width < 480;
+        const panelW = Math.min(330, canvas.width - 24);
+        const pad = 10;
+        ctx.save();
+        ctx.font = `600 ${small ? 13 : 14}px 'Inter', 'Segoe UI', sans-serif`;
+        const promptLines = wrapCanvasText(ch.item.prompt, panelW - pad * 2, 4);
+        ctx.font = `${small ? 12 : 13}px 'Inter', 'Segoe UI', sans-serif`;
+        const optionLines = wrapCanvasText(ch.options.join('  ·  '), panelW - pad * 2, 2);
+        const lh = small ? 17 : 18;
+        const panelH = pad * 2 + 16 + promptLines.length * lh + 4 + optionLines.length * (lh - 1);
+        let px = e.drawX - panelW / 2;
+        let py = e.drawY - size * 0.42 - panelH - 4;
+        px = Math.max(12, Math.min(canvas.width - panelW - 12, px));
+        py = Math.max(76, Math.min(canvas.height - panelH - 96, py));
+
+        ctx.fillStyle = 'rgba(10, 14, 30, 0.88)';
+        ctx.strokeStyle = 'rgba(120, 170, 255, 0.85)';
+        ctx.lineWidth = 2;
+        fillRoundRect(px, py, panelW, panelH, 10);
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        let y = py + pad;
+        ctx.font = `700 ${small ? 10 : 11}px 'Inter', 'Segoe UI', sans-serif`;
+        ctx.fillStyle = '#8fb8ff';
+        ctx.fillText(('TOEIC · ' + ch.item.skill).toUpperCase(), px + pad, y);
+        y += 16;
+        ctx.font = `600 ${small ? 13 : 14}px 'Inter', 'Segoe UI', sans-serif`;
+        ctx.fillStyle = '#f3f6ff';
+        promptLines.forEach(ln => { ctx.fillText(ln, px + pad, y); y += lh; });
+        y += 4;
+        ctx.font = `${small ? 12 : 13}px 'Inter', 'Segoe UI', sans-serif`;
+        ctx.fillStyle = '#ffd9a0';
+        optionLines.forEach(ln => { ctx.fillText(ln, px + pad, y); y += lh - 1; });
+        ctx.restore();
       }
 
       /* ---------- Player / effects ---------- */
@@ -911,6 +1287,7 @@
         paused = true;
         enemies = []; // clear the field for a clean boss encounter
         const boss = createBossEnemy();
+        if (isEnglish) assignBossChallenge(boss);
         enemies.push(boss);
         showBossModal(boss, true);
       }
@@ -923,6 +1300,21 @@
         bossEngageBtn.textContent = isFirst ? 'Engage!' : 'Continue';
         bossModal.style.display = 'flex';
         inputBox.disabled = true;
+        if (isEnglish && boss.challenge) {
+          bossCard.style.display = 'none';
+          bossRiddleText.style.fontStyle = boss.challenge.type === 'grammar' ? 'normal' : '';
+          bossRiddleText.innerHTML = bossChallengeHtml(boss, true);
+          if (boss.challenge.type === 'word') {
+            const challenge = boss.challenge;
+            challenge.riddle = await generateBossRiddle(boss);
+            if (boss.challenge !== challenge) return;
+            bossRiddleText.innerHTML = bossChallengeHtml(boss, true);
+          }
+          bossCard.innerHTML = bossChallengeHtml(boss, false);
+          bossEngageBtn.disabled = false;
+          return;
+        }
+        bossRiddleText.style.fontStyle = '';
         const riddle = await generateBossRiddle(boss);
         bossRiddleText.textContent = riddle;
         bossEngageBtn.disabled = false;
@@ -930,6 +1322,7 @@
 
       function resumeFromBossModal() {
         bossModal.style.display = 'none';
+        if (isEnglish && isBossActive && isGameRunning) bossCard.style.display = 'block';
         if (isGameRunning) {
           inputBox.disabled = false;
           inputBox.focus();
@@ -944,6 +1337,10 @@
         boss.vocab = nextItem.vocab;
         boss.pinyin = nextItem.pinyin || '';
         boss.meaning = nextItem.meaning || '';
+        if (isEnglish) {
+          boss.pos = nextItem.pos || '';
+          assignBossChallenge(boss);
+        }
         showBossModal(boss, false);
       }
 
@@ -954,6 +1351,7 @@
         updateHud();
         spawnScorePop(player.x, player.y - 190, `BOSS DEFEATED +${bonus}`, { big: true });
         isBossActive = false;
+        bossCard.style.display = 'none';
         lastSpawn = performance.now() + 2200; // brief safe beat before spawns ramp back in
         showWaveBanner(`Wave ${wave} cleared! Brace for more…`);
       }
@@ -961,19 +1359,26 @@
       /* ---------- Combat resolution ---------- */
       function handleNormalKill(enemy) {
         enemy.alive = false;
-        recordAnswer(sheetId, enemy.vocab, true);
+        recordAnswer(sheetId, enemy.isGrammar ? '§' + enemy.challenge.item.id : enemy.vocab, true);
         totalKills++;
         killsInWave++;
         bumpCombo();
-        const gain = Math.round((10 + wave * 1.5) * comboMultiplier * speedMultiplier);
+        const gain = Math.round((enemy.isGrammar ? 40 + wave * 3 : 10 + wave * 1.5) * comboMultiplier * speedMultiplier);
         score += gain;
         updateHud();
-        spawnScorePop(enemy.drawX, enemy.drawY, '+' + gain);
+        spawnScorePop(enemy.drawX, enemy.drawY, '+' + gain, { big: !!enemy.isGrammar });
+        if (enemy.isGrammar) showGrammarWhy(enemy.challenge.item, false);
         triggerAttackFx(enemy);
         maybeAdvanceWave();
       }
 
       function handleBossHit(boss) {
+        if (isEnglish && boss.challenge) {
+          const solved = boss.challenge;
+          boss.lastSolved = solved;
+          recordAnswer(sheetId, solved.type === 'grammar' ? '§' + solved.item.id : boss.vocab, true);
+          if (boss.hitsRemaining === 1 && solved.type === 'grammar') showGrammarWhy(solved.item, false);
+        }
         boss.hitsRemaining--;
         totalKills++;
         bumpCombo();
@@ -997,12 +1402,15 @@
         let target = null;
         const boss = enemies.find(e => e.isBoss && e.alive);
         if (boss) {
-          if (boss.vocab.trim().toLowerCase() === typed) target = boss;
+          if (isEnglish && boss.challenge) {
+            if (challengeMatches(boss.challenge, inputBox.value)) target = boss;
+          } else if (boss.vocab.trim().toLowerCase() === typed) target = boss;
         } else {
           let bestDist = Infinity;
+          const typedEn = isEnglish ? normAnswer(inputBox.value) : '';
           for (const e of enemies) {
             if (!e.alive || e.isBoss) continue;
-            if (e.vocab.trim().toLowerCase() !== typed) continue;
+            if (isEnglish ? normAnswer(e.answer) !== typedEn : e.vocab.trim().toLowerCase() !== typed) continue;
             const d = Math.hypot(e.x - player.x, e.y - player.y);
             if (d < bestDist) { bestDist = d; target = e; }
           }
@@ -1085,6 +1493,9 @@
         currentFrame = 0;
         frameTimer = 0;
         canvasContainer.style.transform = '';
+        bossCard.style.display = 'none';
+        hideWhyToast();
+        grammarDeck = [];
         updateHud();
       }
 
@@ -1095,6 +1506,10 @@
         beginBtn.disabled = true;
         beginBtn.textContent = 'Loading Arena…';
         vocabPool = await loadVocabPool(sheetId);
+        isEnglish = isEnglishLevel(sheetId);
+        grammarPool = isEnglish && typeof toeicGrammarItems === 'function' ? toeicGrammarItems(sheetId) : [];
+        inputBox.placeholder = isEnglish ? (grammarPool.length ? 'Word or missing phrase…' : 'Type the English word…') : 'Type the word…';
+        if (isEnglish) inputBox.lang = 'en'; else inputBox.removeAttribute('lang');
         beginBtn.disabled = false;
         beginBtn.textContent = 'Begin Survival';
 
@@ -1177,7 +1592,9 @@
 
       /* ---------- Boot ---------- */
       if (typeof populateLevelSelect === 'function') {
-        populateLevelSelect(levelSelect);
+        populateLevelSelect(levelSelect, { langs: ['zh', 'en'] });
+        levelSelect.addEventListener('change', updateMenuHint);
+        updateMenuHint();
       } else {
         levelSelect.innerHTML = '<option value="">Default vocabulary</option>';
       }

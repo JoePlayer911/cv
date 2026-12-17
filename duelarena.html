@@ -7,6 +7,7 @@
   <title>Vocab Duel Arena</title>
   <link rel="stylesheet" href="projects.css" />
   <link rel="stylesheet" href="games.css" />
+  <script src="toeic.js" defer></script>
   <script src="shared.js" defer></script>
   <script src="daily.js" defer></script>
   <!-- PeerJS: peer-to-peer rooms through the free public PeerJS broker (no backend needed). -->
@@ -133,6 +134,49 @@
     }
     .duel-pinyin { text-align: center; color: var(--clr-text-muted); margin-bottom: 16px; min-height: 1.2em; }
 
+    /* English (TOEIC) questions: longer words, whole sentences. */
+    .duel-prompt--en { font-size: clamp(1.6rem, 7vw, 2.3rem); hyphens: auto; }
+    .duel-prompt--sentence {
+      font-family: inherit;
+      font-size: clamp(1.05rem, 4.4vw, 1.3rem);
+      font-weight: 500;
+      line-height: 1.5;
+      margin: 10px 0 4px;
+    }
+    .duel-blank {
+      display: inline-block;
+      min-width: 4.5em;
+      border-bottom: 2px solid var(--clr-gold);
+      color: var(--clr-gold);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .duel-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--clr-gold);
+      border: 1px solid var(--clr-border);
+      border-radius: var(--radius-pill);
+      padding: 2px 10px;
+    }
+    .duel-pos { font-style: italic; }
+    .option-grid--sentences { grid-template-columns: 1fr !important; }
+    .option--sentence { text-align: left; font-size: 0.95rem; line-height: 1.4; min-height: 44px; padding: 10px 14px; }
+    .duel-why {
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: rgba(255 255 255 / 0.04);
+      border-left: 3px solid var(--clr-gold);
+      font-size: 0.9rem;
+      line-height: 1.45;
+      color: var(--clr-text-muted);
+    }
+    .duel-why strong { color: var(--clr-text); }
+
     .countdown-display {
       font-family: 'Outfit', sans-serif;
       font-size: clamp(4rem, 22vw, 7rem);
@@ -193,7 +237,7 @@
 
       <div class="panel">
         <h2 class="mode-title">🤖 Practice vs Bot</h2>
-        <p class="mode-sub">Duel 小龙 (Xiao Long) — works offline, any time.</p>
+        <p class="mode-sub" id="bot-sub">Duel 小龙 (Xiao Long) — works offline, any time.</p>
         <div class="field-row">
           <label for="bot-difficulty">Difficulty</label>
           <select id="bot-difficulty" class="select">
@@ -285,6 +329,7 @@
         <div class="duel-prompt" id="duel-prompt">Get ready…</div>
         <div class="duel-pinyin" id="duel-pinyin"></div>
         <div class="option-grid" id="duel-options"></div>
+        <p class="duel-why" id="duel-why" aria-live="polite" hidden></p>
       </div>
     </section>
 
@@ -355,6 +400,8 @@
       const promptEl = $('duel-prompt');
       const pinyinEl = $('duel-pinyin');
       const optionsEl = $('duel-options');
+      const whyEl = $('duel-why');
+      const botSubEl = $('bot-sub');
 
       const resultTitleEl = $('result-title');
       const resultDetailEl = $('result-detail');
@@ -384,6 +431,12 @@
       const HEARTBEAT_MS = 4000;
       const HEARTBEAT_DEAD_MS = 16000;
       const BOT_NAME = '小龙 Xiao Long';
+      const BOT_NAME_EN = 'Xiao Long';
+      // English (TOEIC) sentence items need more reading time and a moment to read the explanation.
+      const GRAMMAR_MS = 20000;
+      const SENTENCE_MS = 24000;          // "Which sentence is correct?" — four whole sentences
+      const GRAMMAR_FEEDBACK_MS = 2600;
+      const GRAMMAR_SHARE = 0.4;          // share of a TOEIC match that is sentence / grammar items
       const BOT_LEVELS = {
         easy:   { label: 'Easy',   accuracy: 0.55, minMs: 3500, maxMs: 7000 },
         normal: { label: 'Normal', accuracy: 0.75, minMs: 2300, maxMs: 5000 },
@@ -409,6 +462,7 @@
         meReady: false,
         roomLevel: null,
         roomLevelLabel: '',
+        lang: 'zh',          // 'zh' | 'en' — language of the current room / match
         // match
         levelKey: null,
         questions: null,
@@ -508,7 +562,7 @@
       function renderRecord() {
         const online = loadRecord(RECORD_KEY);
         const bot = loadRecord(BOT_RECORD_KEY);
-        recordChip.textContent = `Online: ${online.wins}W – ${online.losses}L · vs 小龙: ${bot.wins}W – ${bot.losses}L`;
+        recordChip.textContent = `Online: ${online.wins}W – ${online.losses}L · vs ${botShortName()}: ${bot.wins}W – ${bot.losses}L`;
       }
 
       function recordResult(result) {
@@ -524,8 +578,25 @@
       /* ---------------------------------------------------------
          Landing setup
       --------------------------------------------------------- */
-      populateLevelSelect(levelSelect);
-      renderRecord();
+      populateLevelSelect(levelSelect, { langs: ['zh', 'en'] });
+      const botSubZh = botSubEl.textContent;
+      const botBtnZh = botBtn.textContent;
+
+      /** Language the UI should speak right now: the match's, or the picked level's on the landing screen. */
+      function currentLang() {
+        return state.mode ? state.lang : levelLang(levelSelect.value);
+      }
+      function botShortName() {
+        return currentLang() === 'en' ? BOT_NAME_EN : '小龙';
+      }
+      function applyLandingLang() {
+        const en = levelLang(levelSelect.value) === 'en';
+        botSubEl.textContent = en ? 'Duel Xiao Long, the practice bot — works offline, any time.' : botSubZh;
+        botBtn.textContent = en ? '🐉 Fight Xiao Long' : botBtnZh;
+        renderRecord();
+      }
+      levelSelect.addEventListener('change', applyLandingLang);
+      applyLandingLang();
       try { nicknameInput.value = localStorage.getItem(NAME_KEY) || ''; } catch (err) { /* ignore */ }
 
       nicknameInput.addEventListener('change', () => {
@@ -551,7 +622,12 @@
       function buildOptions(question, pool) {
         const seen = new Set([question.meaning]);
         const distractors = [];
-        shuffleArray(pool).forEach((v) => {
+        let candidates = shuffleArray(pool);
+        // English: prefer definitions of the same part of speech so the answer can't be guessed from its shape.
+        if (question.lang === 'en' && question.pos) {
+          candidates = candidates.filter((v) => v.pos === question.pos).concat(candidates.filter((v) => v.pos !== question.pos));
+        }
+        candidates.forEach((v) => {
           if (distractors.length >= 3 || !v.meaning || seen.has(v.meaning) || v.vocab === question.vocab) return;
           seen.add(v.meaning);
           distractors.push(v.meaning);
@@ -561,24 +637,74 @@
 
       async function buildQuestions(levelKey) {
         const words = (await fetchVocabularyFromSheet(levelKey)).filter((w) => w && w.vocab && w.meaning);
-        const picked = shuffleArray(words).slice(0, Math.min(QUESTION_COUNT, words.length));
-        return picked.map((w) => ({
-          vocab: String(w.vocab),
-          pinyin: String(w.pinyin || ''),
-          meaning: String(w.meaning),
-          options: buildOptions(w, words),
-        }));
+        // TOEIC levels mix in Part 5-style sentence items; custom English sheets and Mandarin are words only.
+        const grammar = typeof toeicGrammarItems === 'function' ? toeicGrammarItems(levelKey) : [];
+        const total = Math.min(QUESTION_COUNT, words.length + grammar.length);
+        const nGrammar = grammar.length ? Math.min(grammar.length, Math.round(total * GRAMMAR_SHARE)) : 0;
+        const picked = shuffleArray(words).slice(0, Math.min(total - nGrammar, words.length));
+        const wordQuestions = picked.map((w) => {
+          const q = {
+            vocab: String(w.vocab),
+            pinyin: String(w.pinyin || ''),
+            meaning: String(w.meaning),
+            options: buildOptions(w, words),
+          };
+          if (w.lang === 'en') { q.lang = 'en'; q.pinyin = ''; q.pos = String(w.pos || ''); }
+          return q;
+        });
+        if (!nGrammar) return wordQuestions;
+        const grammarQuestions = pickStudyWords(grammar.map((g) => ({ vocab: '§' + g.id, g })), nGrammar, levelKey)
+          .map(({ vocab, g }) => ({
+            kind: 'grammar',
+            lang: 'en',
+            vocab,                                // progress key
+            skill: String(g.skill),
+            prompt: String(g.prompt),
+            meaning: String(g.options[0]),        // the correct option
+            options: shuffleArray(g.options.map(String)),
+            why: String(g.why || ''),
+            pinyin: '',
+          }));
+        return shuffleArray([...wordQuestions, ...grammarQuestions]);
+      }
+
+      /** Time allowed for a question — whole-sentence items get longer. */
+      function questionMs(q) {
+        if (!q || q.kind !== 'grammar') return QUESTION_MS;
+        return q.skill === 'Sentence' ? SENTENCE_MS : GRAMMAR_MS;
+      }
+
+      function feedbackMs(q) {
+        return q && q.kind === 'grammar' ? GRAMMAR_FEEDBACK_MS : FEEDBACK_MS;
+      }
+
+      function questionsLang(questions) {
+        return questions.some((q) => q.lang === 'en') ? 'en' : 'zh';
       }
 
       /** Validate a question list received from the other peer. */
       function sanitizeQuestions(list) {
         if (!Array.isArray(list)) return null;
-        const out = list.slice(0, 50).map((q) => ({
-          vocab: String((q && q.vocab) || ''),
-          pinyin: String((q && q.pinyin) || ''),
-          meaning: String((q && q.meaning) || ''),
-          options: Array.isArray(q && q.options) ? q.options.slice(0, 6).map(String) : [],
-        })).filter((q) => q.vocab && q.meaning && q.options.includes(q.meaning));
+        const out = list.slice(0, 50).map((q) => {
+          const item = {
+            vocab: String((q && q.vocab) || ''),
+            pinyin: String((q && q.pinyin) || ''),
+            meaning: String((q && q.meaning) || ''),
+            options: Array.isArray(q && q.options) ? q.options.slice(0, 6).map(String) : [],
+          };
+          if (q && (q.lang === 'en' || q.kind === 'grammar')) {
+            item.lang = 'en';
+            item.pinyin = '';
+            item.pos = String(q.pos || '').slice(0, 12);
+          }
+          if (q && q.kind === 'grammar') {
+            item.kind = 'grammar';
+            item.skill = String(q.skill || '').slice(0, 40);
+            item.prompt = String(q.prompt || '').slice(0, 400);
+            item.why = String(q.why || '').slice(0, 400);
+          }
+          return item;
+        }).filter((q) => q.vocab && q.meaning && q.options.includes(q.meaning) && (q.kind !== 'grammar' || q.prompt));
         return out.length ? out : null;
       }
 
@@ -586,12 +712,12 @@
          Match engine — runs on the host (P2P) or locally (bot).
          Side 0 = host / you, side 1 = guest / bot.
       --------------------------------------------------------- */
-      function damageFor(ms) {
-        const speed = Math.max(0, 1 - ms / QUESTION_MS);   // 1 = instant, 0 = at the buzzer
+      function damageFor(ms, limitMs) {
+        const speed = Math.max(0, 1 - ms / (limitMs || QUESTION_MS));   // 1 = instant, 0 = at the buzzer
         return 10 + Math.round(10 * speed);                 // 10–20 damage
       }
 
-      function createEngine(count) {
+      function createEngine(count, limits) {
         const e = {
           n: count, hp: [MAX_HP, MAX_HP], score: [0, 0], next: [0, 0],
           over: false, winner: null, reason: null, hit: null, seq: 0,
@@ -602,7 +728,7 @@
           e.next[side] = index + 1;
           e.hit = null;
           if (correct) {
-            const dmg = damageFor(Math.max(0, Number(ms) || 0));
+            const dmg = damageFor(Math.max(0, Number(ms) || 0), limits && limits[index]);
             e.hp[1 - side] = Math.max(0, e.hp[1 - side] - dmg);
             e.score[side] += 1;
             e.hit = { side: 1 - side, dmg };
@@ -674,11 +800,11 @@
         tick();
       }
 
-      function startTimerBar() {
+      function startTimerBar(limitMs) {
         timerFill.style.transition = 'none';
         timerFill.style.width = '100%';
         void timerFill.offsetWidth;
-        timerFill.style.transition = `width ${QUESTION_MS}ms linear`;
+        timerFill.style.transition = `width ${limitMs || QUESTION_MS}ms linear`;
         timerFill.style.width = '0%';
       }
 
@@ -699,15 +825,18 @@
         state.resultShown = false;
         state.rematchMe = false;
         state.rematchOpp = false;
+        state.lang = questionsLang(questions);
+        renderRecord();
         state.snap = { n: questions.length, hp: [MAX_HP, MAX_HP], score: [0, 0], next: [0, 0], over: false, winner: null, reason: null, hit: null, seq: 0 };
 
         const oppLabel = state.mode === 'bot'
-          ? `${BOT_NAME} (${BOT_LEVELS[state.botDifficulty].label})`
+          ? `${state.lang === 'en' ? BOT_NAME_EN : BOT_NAME} (${BOT_LEVELS[state.botDifficulty].label})`
           : state.oppName;
         myHudName.textContent = 'You (' + myName() + ')';
         oppHudName.textContent = oppLabel;
         battleModeEl.textContent = (state.mode === 'bot' ? 'Practice · ' : 'Online · ') + (state.mode === 'guest' && state.roomLevelLabel ? state.roomLevelLabel : getLevelLabel(levelKey));
         questionCounterEl.textContent = `1/${questions.length}`;
+        resetQuestionView();
         promptEl.textContent = 'Get ready…';
         pinyinEl.textContent = '';
         optionsEl.innerHTML = '';
@@ -722,8 +851,34 @@
         });
       }
 
+      /** Drop the English / sentence styling so the next question starts clean. */
+      function resetQuestionView() {
+        promptEl.className = 'duel-prompt';
+        promptEl.removeAttribute('lang');
+        optionsEl.className = 'option-grid';
+        whyEl.hidden = true;
+        whyEl.textContent = '';
+      }
+
+      /** English word or TOEIC sentence item: fill the prompt area. */
+      function renderEnglishPrompt(q) {
+        promptEl.setAttribute('lang', 'en');
+        if (q.kind === 'grammar') {
+          const whole = q.skill === 'Sentence';
+          promptEl.classList.add('duel-prompt--sentence');
+          promptEl.innerHTML = escapeHtml(q.prompt).replace(/_{3,}/, '<span class="duel-blank" aria-label="blank">&nbsp;</span>');
+          pinyinEl.innerHTML = `<span class="duel-tag">${escapeHtml(q.skill || 'Grammar')}</span> · ${whole ? 'Choose the correct sentence' : 'Complete the sentence'}`;
+          if (whole) optionsEl.classList.add('option-grid--sentences');
+          return;
+        }
+        promptEl.classList.add('duel-prompt--en');
+        promptEl.textContent = q.vocab;
+        pinyinEl.innerHTML = (q.pos ? `<span class="duel-pos">${escapeHtml(q.pos)}</span> · ` : '') + 'Choose the meaning';
+      }
+
       function showQuestion() {
         if (state.resultShown || !state.inMatch) return;
+        resetQuestionView();
         if (state.myIndex >= state.questions.length) {
           promptEl.textContent = 'Waiting for opponent to finish…';
           pinyinEl.textContent = '';
@@ -735,22 +890,29 @@
         state.answered = false;
         const index = state.myIndex;
         const q = state.questions[index];
-        promptEl.textContent = q.vocab;
-        pinyinEl.textContent = q.pinyin || '';
+        if (q.lang === 'en') {
+          renderEnglishPrompt(q);
+        } else {
+          promptEl.textContent = q.vocab;
+          pinyinEl.textContent = q.pinyin || '';
+        }
         questionCounterEl.textContent = `${index + 1}/${state.questions.length}`;
 
         optionsEl.innerHTML = '';
+        const sentenceOptions = optionsEl.classList.contains('option-grid--sentences');
         q.options.forEach((opt) => {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'option';
+          btn.className = sentenceOptions ? 'option option--sentence' : 'option';
+          if (q.lang === 'en') btn.lang = 'en';
           btn.textContent = opt;
           btn.addEventListener('click', () => handleAnswer(opt, btn));
           optionsEl.appendChild(btn);
         });
         state.questionStart = performance.now();
-        startTimerBar();
-        later(() => { if (!state.answered && state.myIndex === index) handleAnswer(null, null); }, QUESTION_MS);
+        const limitMs = questionMs(q);
+        startTimerBar(limitMs);
+        later(() => { if (!state.answered && state.myIndex === index) handleAnswer(null, null); }, limitMs);
       }
 
       function handleAnswer(selected, btnEl) {
@@ -774,6 +936,7 @@
           if (btnEl) btnEl.classList.add('is-incorrect');
           else toast("⏰ Time's up!", 'danger');
         }
+        if (question.kind === 'grammar') showGrammarFeedback(question, correct);
 
         submitAnswer(index, correct, ms);
 
@@ -781,7 +944,17 @@
           if (state.resultShown) return;
           state.myIndex = index + 1;
           showQuestion();
-        }, FEEDBACK_MS);
+        }, feedbackMs(question));
+      }
+
+      /** TOEIC sentence item answered: fill the blank and explain the rule. */
+      function showGrammarFeedback(question, correct) {
+        const blank = promptEl.querySelector('.duel-blank');
+        if (blank) { blank.textContent = question.meaning; blank.removeAttribute('aria-label'); }
+        const head = correct ? 'Correct.' : (question.skill === 'Sentence' ? 'Correct sentence: ' + question.meaning : 'Answer: ' + question.meaning + '.');
+        whyEl.innerHTML = `<strong>${escapeHtml(head)}</strong>${question.why ? ' ' + escapeHtml(question.why) : ''}`;
+        whyEl.hidden = false;
+        try { whyEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (err) { /* ignore */ }
       }
 
       /** Route my answer to the authority (local engine or the host). */
@@ -827,7 +1000,7 @@
       function renderResultScreen(result, snap) {
         const me = state.mySide;
         const opp = 1 - me;
-        const oppLabel = state.mode === 'bot' ? '小龙' : state.oppName;
+        const oppLabel = state.mode === 'bot' ? botShortName() : state.oppName;
         const scoreLine = `You ${snap.score[me]} · ${oppLabel} ${snap.score[opp]} (HP ${Math.round(snap.hp[me])} vs ${Math.round(snap.hp[opp])})`;
         if (result === 'win') {
           const forfeit = snap.reason === 'disconnect' || snap.reason === 'forfeit';
@@ -855,13 +1028,16 @@
       function scheduleBot(index) {
         if (!state.engine || state.engine.over || index >= state.engine.n) return;
         const cfg = BOT_LEVELS[state.botDifficulty] || BOT_LEVELS.normal;
-        const ms = Math.round(cfg.minMs + Math.random() * (cfg.maxMs - cfg.minMs));
+        const q = state.questions && state.questions[index];
+        const prev = index > 0 && state.questions ? state.questions[index - 1] : null;
+        // Sentence items take the bot proportionally longer to read, like a person.
+        const ms = Math.round((cfg.minMs + Math.random() * (cfg.maxMs - cfg.minMs)) * (questionMs(q) / QUESTION_MS));
         later(() => {
           if (!state.inMatch || state.mode !== 'bot') return;
           const correct = Math.random() < cfg.accuracy;
           if (state.engine.submit(1, index, correct, ms)) publish();
           scheduleBot(index + 1);
-        }, ms + FEEDBACK_MS * (index > 0 ? 1 : 0));
+        }, ms + (index > 0 ? feedbackMs(prev) : 0));
       }
 
       async function startBotMatch() {
@@ -875,7 +1051,7 @@
           state.botDifficulty = BOT_LEVELS[botDifficultySelect.value] ? botDifficultySelect.value : 'normal';
           const questions = await buildQuestions(levelKey);
           if (!questions.length) throw new Error('no questions');
-          state.engine = createEngine(questions.length);
+          state.engine = createEngine(questions.length, questions.map(questionMs));
           beginBattle(questions, levelKey);
         } catch (err) {
           console.error('[duelarena] bot match failed:', err);
@@ -974,6 +1150,13 @@
         }
       }
 
+      /** Room label sent to the guest; custom English sheets say so, since the guest may not have them. */
+      function roomLabelFor(levelKey) {
+        const label = getLevelLabel(levelKey);
+        const level = VOCAB_LEVELS.find((l) => l.id === levelKey);
+        return level && level.custom && level.lang === 'en' ? label + ' (English)' : label;
+      }
+
       /* ---------- Host ---------- */
       function createRoom(attempt) {
         attempt = attempt || 0;
@@ -990,7 +1173,8 @@
         state.mode = 'host';
         state.mySide = 0;
         state.roomLevel = levelKey;
-        state.roomLevelLabel = getLevelLabel(levelKey);
+        state.roomLevelLabel = roomLabelFor(levelKey);
+        state.lang = levelLang(levelKey);
         const code = randomCode();
         const peer = new Peer(PEER_PREFIX + code, { debug: 0 });
         state.peer = peer;
@@ -1070,6 +1254,7 @@
         state.mySide = 1;
         state.roomLevel = null;
         state.roomLevelLabel = '';
+        state.lang = 'zh';
         const peer = new Peer({ debug: 0 });
         state.peer = peer;
 
@@ -1123,6 +1308,7 @@
             t: 'hello', v: 1, name: myName(),
             level: state.mode === 'host' ? state.roomLevel : undefined,
             levelLabel: state.mode === 'host' ? state.roomLevelLabel : undefined,
+            lang: state.mode === 'host' ? state.lang : undefined,
           });
           if (state.mode === 'guest') {
             setLandingBusy(false);
@@ -1154,6 +1340,7 @@
             if (state.mode === 'guest') {
               state.roomLevel = typeof msg.level === 'string' ? msg.level : null;
               state.roomLevelLabel = cleanName(msg.levelLabel, 'Host\'s list');
+              state.lang = msg.lang === 'en' ? 'en' : 'zh';
               enterLobby();
             } else {
               state.oppReady = false;
@@ -1247,8 +1434,9 @@
         state.meReady = false;
         state.oppReady = false;
         lobbyCodeDisplay.textContent = state.code || '-----';
-        lobbyLevelEl.textContent = 'Level: ' + (state.roomLevelLabel || getLevelLabel(state.roomLevel || levelSelect.value));
+        lobbyLevelEl.textContent = 'Level: ' + (state.roomLevelLabel || roomLabelFor(state.roomLevel || levelSelect.value));
         copyLinkBtn.hidden = false;
+        renderRecord();
         renderLobby();
         showScreen('lobby');
       }
@@ -1296,8 +1484,8 @@
         try {
           const questions = await buildQuestions(state.roomLevel);
           if (!state.conn || !state.conn.open) return;
-          state.engine = createEngine(questions.length);
-          send({ t: 'start', level: state.roomLevel, levelLabel: state.roomLevelLabel, questions });
+          state.engine = createEngine(questions.length, questions.map(questionMs));
+          send({ t: 'start', level: state.roomLevel, levelLabel: state.roomLevelLabel, lang: questionsLang(questions), questions });
           beginBattle(questions, state.roomLevel);
         } catch (err) {
           console.error('[duelarena] failed to start battle:', err);

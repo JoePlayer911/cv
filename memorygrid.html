@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="toeic.js" defer></script>
   <script src="shared.js" defer></script>
   <script src="daily.js" defer></script>
   <script type="module" src="firebase-client.js"></script>
@@ -154,6 +155,126 @@
       outline-offset: 2px;
     }
 
+    /* ---------- English (TOEIC) boards: longer card text ---------- */
+    .mem-grid--en .mem-card { container-type: inline-size; }
+
+    .mem-grid--en .mem-card__face--front {
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px 5px;
+      font-weight: 600;
+      line-height: 1.2;
+      word-break: normal;
+      overflow-wrap: anywhere;
+      hyphens: auto;
+      -webkit-hyphens: auto;
+    }
+
+    .mem-card__text {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 6;
+      line-clamp: 6;
+      overflow: hidden;
+      max-width: 100%;
+      font-size: 0.72rem;
+      font-size: clamp(0.66rem, 9.5cqi, 0.98rem);
+    }
+
+    .mem-card__text--lg {
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      font-weight: 700;
+      font-size: 0.9rem;
+      font-size: clamp(0.8rem, 13cqi, 1.25rem);
+    }
+
+    .mem-card__text--sm {
+      -webkit-line-clamp: 8;
+      line-clamp: 8;
+      font-size: 0.66rem;
+      font-size: clamp(0.6rem, 8.6cqi, 0.9rem);
+      font-weight: 500;
+    }
+
+    .mem-card__tag {
+      flex: none;
+      font-size: 0.6rem;
+      font-size: clamp(0.5rem, 7cqi, 0.72rem);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--clr-accent-light);
+      opacity: 0.9;
+      white-space: nowrap;
+      hyphens: none;
+      -webkit-hyphens: none;
+    }
+
+    .mem-card.is-matched .mem-card__tag { color: inherit; }
+
+    .mem-blank {
+      display: inline-block;
+      min-width: 2.2em;
+      border-bottom: 2px solid currentColor;
+      vertical-align: baseline;
+    }
+
+    @media (max-width: 520px) {
+      .mem-grid--en .mem-card { aspect-ratio: 2 / 3; }
+      .mem-grid--en .mem-card__face--front { padding: 5px 4px; gap: 3px; }
+    }
+
+    @media (max-width: 360px) {
+      .mem-grid--en .mem-card { aspect-ratio: 1 / 2; }
+    }
+
+    .mem-reveal {
+      min-height: 2.9em;
+      margin: 10px 0 0;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      background: var(--clr-surface);
+      border: 1px solid var(--clr-border);
+      color: var(--clr-text-muted);
+      font-size: 0.85rem;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .mem-reveal strong { color: var(--clr-text); }
+    .mem-reveal .mem-reveal__answer { color: var(--clr-success); font-weight: 700; }
+    .mem-reveal__why { display: block; font-size: 0.78rem; margin-top: 2px; }
+
+    .review-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 6px;
+    }
+
+    .review-item {
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      background: var(--clr-surface);
+      border: 1px solid var(--clr-border);
+      font-size: 0.85rem;
+      line-height: 1.4;
+      color: var(--clr-text-muted);
+    }
+
+    .review-item strong { color: var(--clr-text); }
+    .review-item .mem-reveal__answer { color: var(--clr-success); font-weight: 700; }
+    .review-item__skill {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--clr-accent-light);
+      margin-right: 6px;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .mem-card__inner { transition: none; }
       .mem-card.is-mismatch .mem-card__inner { animation: none; }
@@ -185,7 +306,7 @@
       </div>
       <p class="setup-note" id="setup-best-note">Loading today's stats&hellip;</p>
       <button class="btn btn--primary btn--block" id="play-btn" type="button">Play Today's Board</button>
-      <p class="setup-note">Match each word to its meaning as fast as you can — mistakes cost points. The board is identical for everyone today, so replay it as often as you like and race to the top of the leaderboard.</p>
+      <p class="setup-note" id="setup-rules-note">Match each word to its meaning as fast as you can — mistakes cost points. The board is identical for everyone today, so replay it as often as you like and race to the top of the leaderboard.</p>
     </section>
 
     <!-- ---------- Game screen ---------- -->
@@ -210,6 +331,7 @@
       </div>
 
       <div class="mem-grid" id="mem-grid"></div>
+      <p class="mem-reveal" id="mem-reveal" hidden></p>
 
       <div class="game-actions">
         <button class="btn btn--ghost btn--sm" id="restart-btn" type="button">Restart board</button>
@@ -246,6 +368,11 @@
         <ol class="leaderboard-list" id="leaderboard-list"></ol>
         <p class="muted-note" id="leaderboard-note" hidden></p>
       </div>
+
+      <div id="review-section" hidden>
+        <h3 class="leaderboard-title">On Today's Board</h3>
+        <ul class="review-list" id="review-list"></ul>
+      </div>
     </section>
   </main>
 
@@ -261,6 +388,10 @@
       const playBtn = document.getElementById('play-btn');
 
       const memGrid = document.getElementById('mem-grid');
+      const memReveal = document.getElementById('mem-reveal');
+      const setupRulesNote = document.getElementById('setup-rules-note');
+      const reviewSection = document.getElementById('review-section');
+      const reviewList = document.getElementById('review-list');
       const statTimer = document.getElementById('stat-timer');
       const statCombo = document.getElementById('stat-combo');
       const statMistakes = document.getElementById('stat-mistakes');
@@ -295,6 +426,7 @@
       let startTime = null;
       let timerHandle = null;
       let currentLevelId = null;
+      let englishBoard = false; // true when the active level is an English (TOEIC / English sheet) list
 
       /* ================= Small helpers ================= */
       function announce(msg) { liveRegion.textContent = msg; }
@@ -362,8 +494,12 @@
         }
       }
 
+      const ZH_RULES_NOTE = setupRulesNote.textContent;
+      const EN_RULES_NOTE = 'Match each English word to its definition and each sentence to the word or phrase that fills its blank, as fast as you can — mistakes cost points. The board is identical for everyone today, so replay it as often as you like and race to the top of the leaderboard.';
+
       function updateSetupBestNote() {
         const sheetId = levelSelect.value;
+        setupRulesNote.textContent = levelLang(sheetId) === 'en' ? EN_RULES_NOTE : ZH_RULES_NOTE;
         const best = getLocalBest(sheetId);
         setupBestNote.textContent = best
           ? `Your best today on ${getLevelLabel(sheetId)}: ${best.score} pts (${(best.elapsedMs / 1000).toFixed(1)}s, ${best.mistakes} mistakes)`
@@ -398,6 +534,119 @@
           .map((card, idx) => ({ ...card, id: idx }));
       }
 
+      /* ---------- English (TOEIC) boards ----------
+         Words pair with their definitions; on TOEIC levels a few pairs are
+         Part 5-style sentences matched to the word/phrase that fills the
+         blank. Every choice runs through dailyShuffle, so the board is the
+         same for everyone today. */
+      const EN_GRAMMAR_PAIRS = 3;
+
+      function pickGrammarItems(sheetId) {
+        const items = (typeof toeicGrammarItems === 'function' ? toeicGrammarItems(sheetId) : [])
+          .filter(g => g.skill !== 'Sentence' && g.prompt.includes('___'));
+        const picked = [];
+        const skills = new Set();
+        const lower = str => String(str).toLowerCase();
+        dailyShuffle(items, sheetId + ':grammar', new Date()).forEach(g => {
+          if (picked.length >= EN_GRAMMAR_PAIRS || skills.has(g.skill)) return;
+          const answer = lower(g.options[0]);
+          const opts = g.options.map(lower);
+          // Keep every answer unambiguous: no other picked sentence may list it as an option.
+          const clash = picked.some(p => p.options.map(lower).includes(answer) || opts.includes(lower(p.options[0])));
+          if (clash) return;
+          skills.add(g.skill);
+          picked.push(g);
+        });
+        return picked;
+      }
+
+      function buildEnglishBoard(vocabList, sheetId) {
+        const grammar = pickGrammarItems(sheetId);
+        const taken = new Set();
+        grammar.forEach(g => g.options.forEach(o => taken.add(o.toLowerCase())));
+
+        const seenMeanings = new Set();
+        const words = dailyShuffle(vocabList, sheetId + ':pool', new Date()).filter(item => {
+          const word = String(item.vocab || '').toLowerCase();
+          const meaning = String(item.meaning || '').toLowerCase();
+          if (!word || !meaning || taken.has(word) || seenMeanings.has(meaning)) return false;
+          taken.add(word);
+          seenMeanings.add(meaning);
+          return true;
+        }).slice(0, 8 - grammar.length);
+
+        if (words.length + grammar.length < 2) return null;
+
+        const cardArray = [];
+        words.forEach((item, i) => {
+          const pair = { kind: 'word', vocab: item.vocab, pos: item.pos || '', meaning: item.meaning };
+          cardArray.push({ pairId: i, face: 'vocab', kind: 'word', text: item.vocab, vocab: item.vocab, pair, state: 'hidden' });
+          cardArray.push({ pairId: i, face: 'meaning', kind: 'meaning', text: item.meaning, pair, state: 'hidden' });
+        });
+        grammar.forEach((g, j) => {
+          const pairId = words.length + j;
+          const pair = { kind: 'grammar', id: g.id, skill: g.skill, prompt: g.prompt, answer: g.options[0], why: g.why };
+          cardArray.push({ pairId, face: 'sentence', kind: 'sentence', text: g.prompt, pair, state: 'hidden' });
+          cardArray.push({ pairId, face: 'answer', kind: 'answer', text: g.options[0], pair, state: 'hidden' });
+        });
+
+        return dailyShuffle(cardArray, sheetId + ':layout', new Date())
+          .map((card, idx) => ({ ...card, id: idx }));
+      }
+
+      function cardSizeClass(text) {
+        const len = String(text).length;
+        if (len <= 16) return ' mem-card__text--lg';
+        if (len > 44) return ' mem-card__text--sm';
+        return '';
+      }
+
+      function sentenceHtml(prompt, fill) {
+        const [before, ...rest] = String(prompt).split('___');
+        const gap = fill == null ? '<span class="mem-blank"></span>' : `<span class="mem-reveal__answer">${escapeHtml(fill)}</span>`;
+        return escapeHtml(before) + gap + escapeHtml(rest.join('___'));
+      }
+
+      function englishFaceHtml(card) {
+        if (card.kind === 'sentence') {
+          return `<span class="mem-card__tag">${escapeHtml(card.pair.skill)}</span>` +
+            `<span class="mem-card__text${cardSizeClass(card.text)}">${sentenceHtml(card.text)}</span>`;
+        }
+        const tag = card.kind === 'word' && card.pair.pos ? `<span class="mem-card__tag">${escapeHtml(card.pair.pos)}</span>` : '';
+        return `<span class="mem-card__text${cardSizeClass(card.text)}">${escapeHtml(card.text)}</span>${tag}`;
+      }
+
+      function spokenText(card) {
+        return card.kind === 'sentence' ? `Fill in the blank: ${card.text.replace(/_{3}/g, 'blank')}` : card.text;
+      }
+
+      function pairSummaryHtml(pair, withSkill) {
+        if (pair.kind === 'grammar') {
+          return (withSkill ? `<span class="review-item__skill">${escapeHtml(pair.skill)}</span>` : '') +
+            sentenceHtml(pair.prompt, pair.answer) +
+            `<span class="mem-reveal__why">${escapeHtml(pair.why)}</span>`;
+        }
+        return `<strong>${escapeHtml(pair.vocab)}</strong>${pair.pos ? ` <em>${escapeHtml(pair.pos)}</em>` : ''} — ${escapeHtml(pair.meaning)}`;
+      }
+
+      function setReveal(html) {
+        if (!englishBoard) return;
+        memReveal.innerHTML = html;
+      }
+
+      function renderReview() {
+        if (!englishBoard) {
+          reviewSection.hidden = true;
+          reviewList.innerHTML = '';
+          return;
+        }
+        const pairs = [];
+        board.forEach(card => { if (!pairs.includes(card.pair)) pairs.push(card.pair); });
+        pairs.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'grammar' ? -1 : 1));
+        reviewList.innerHTML = pairs.map(p => `<li class="review-item">${pairSummaryHtml(p, true)}</li>`).join('');
+        reviewSection.hidden = false;
+      }
+
       /* ================= Rendering ================= */
       function renderGrid(newBoard) {
         board = newBoard;
@@ -405,7 +654,10 @@
         cardEls = new Array(board.length);
 
         memGrid.style.setProperty('--cols', computeColumns(board.length));
+        memGrid.classList.toggle('mem-grid--en', englishBoard);
         memGrid.innerHTML = '';
+        memReveal.hidden = !englishBoard;
+        memReveal.textContent = englishBoard ? 'Flip a card to see its full text here.' : '';
 
         const frag = document.createDocumentFragment();
         board.forEach((card, idx) => {
@@ -445,11 +697,16 @@
         el.classList.toggle('is-flipped', revealed);
         el.classList.toggle('is-matched', card.state === 'matched');
         el.disabled = card.state === 'matched';
-        front.textContent = revealed ? card.text : '';
+        if (englishBoard) {
+          front.innerHTML = revealed ? englishFaceHtml(card) : '';
+          el.title = revealed ? card.text : '';
+        } else {
+          front.textContent = revealed ? card.text : '';
+        }
         el.setAttribute(
           'aria-label',
           revealed
-            ? `Card ${idx + 1} of ${board.length}, showing ${card.text}${card.state === 'matched' ? ', matched' : ''}`
+            ? `Card ${idx + 1} of ${board.length}, showing ${englishBoard ? spokenText(card) : card.text}${card.state === 'matched' ? ', matched' : ''}`
             : `Card ${idx + 1} of ${board.length}, face down`
         );
       }
@@ -514,6 +771,9 @@
         card.state = 'flipped';
         updateCard(idx);
         flippedIndices.push(idx);
+        setReveal(flippedIndices.map(i => (board[i].kind === 'sentence'
+          ? sentenceHtml(board[i].text)
+          : `<strong>${escapeHtml(board[i].text)}</strong>`)).join(' &nbsp;·&nbsp; '));
 
         if (flippedIndices.length < 2) return;
 
@@ -536,11 +796,19 @@
 
         matchedPairs++;
         combo++;
-        const vocabCard = board[a].face === 'vocab' ? board[a] : board[b];
-        recordAnswer(currentLevelId, vocabCard.vocab, true);
+        if (englishBoard) {
+          const pair = board[a].pair;
+          recordAnswer(currentLevelId, pair.kind === 'grammar' ? '§' + pair.id : pair.vocab, true);
+          setReveal(pairSummaryHtml(pair, false));
+        } else {
+          const vocabCard = board[a].face === 'vocab' ? board[a] : board[b];
+          recordAnswer(currentLevelId, vocabCard.vocab, true);
+        }
         spawnScorePop(cardEls[b], popTextForCombo(combo));
         updateHud();
-        announce(`Match! ${matchedPairs} of ${totalPairs} pairs found.`);
+        announce(englishBoard && board[a].pair.kind === 'grammar'
+          ? `Match! ${board[a].pair.prompt.replace('___', board[a].pair.answer)} ${matchedPairs} of ${totalPairs} pairs found.`
+          : `Match! ${matchedPairs} of ${totalPairs} pairs found.`);
 
         flippedIndices = [];
         busy = false;
@@ -637,6 +905,7 @@
         resultTime.textContent = (elapsedMs / 1000).toFixed(1) + 's';
         resultMistakes.textContent = String(mistakeCount);
         resultScore.textContent = String(score);
+        renderReview();
 
         const prevBest = getLocalBest(sheetId);
         const isNewBest = !prevBest || score > prevBest.score;
@@ -665,7 +934,8 @@
         playBtn.textContent = 'Loading…';
         try {
           const vocabList = await fetchVocabularyFromSheet(sheetId);
-          const newBoard = buildBoard(vocabList, sheetId);
+          const isEnglish = levelLang(sheetId) === 'en';
+          const newBoard = isEnglish ? buildEnglishBoard(vocabList, sheetId) : buildBoard(vocabList, sheetId);
 
           if (!newBoard) {
             showToast('This level does not have enough vocabulary to play yet.', 'danger');
@@ -673,6 +943,7 @@
           }
 
           currentLevelId = sheetId;
+          englishBoard = isEnglish;
           resetRunState();
           renderGrid(newBoard);
           updateHud();
@@ -688,7 +959,7 @@
       }
 
       /* ================= Wire up events ================= */
-      populateLevelSelect(levelSelect);
+      populateLevelSelect(levelSelect, { langs: ['zh', 'en'] });
       updateSetupBestNote();
       levelSelect.addEventListener('change', updateSetupBestNote);
 

@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="toeic.js" defer></script>
   <script src="shared.js" defer></script>
   <style>
     /* =====================================================================
@@ -683,6 +684,42 @@
       animation-delay: var(--d);
     }
 
+    /* ---------- English (TOEIC) mode ---------- */
+    .is-en .sign b, .is-en .order__done, .is-en .order__wanted, .is-en .emote, .is-en .seat__empty,
+    .is-en .drag-ghost, .is-en .big-zh, .is-en .wrow__hz, .is-en .dish__reveal-hz { font-family: 'Outfit', 'Inter', sans-serif; }
+    .is-en .sign b { font-size: 1rem; letter-spacing: 0.14em; text-transform: uppercase; }
+    .is-en .big-zh { font-size: clamp(1.8rem, 8vw, 2.6rem); }
+    .is-en .seat__empty { letter-spacing: 0.06em; }
+    .is-en .drag-ghost { font-size: 1.1rem; }
+    .is-en .wrow__hz { font-size: 1rem; overflow-wrap: anywhere; }
+    .is-en .wrow__py { font: 700 0.78rem 'Outfit', sans-serif; color: var(--nm-amber); }
+    .dish--en .dish__hanzi { font: 700 clamp(0.95rem, 3.9vw, 1.3rem)/1.12 'Outfit', 'Inter', sans-serif; overflow-wrap: normal; }
+    .dish--en.dish--w2 .dish__hanzi { font-size: clamp(0.85rem, 3.3vw, 1.15rem); }
+    .dish--en.dish--w3 .dish__hanzi { font-size: clamp(0.76rem, 2.9vw, 1rem); }
+    .dish--opt { background: radial-gradient(ellipse at 50% 30%, #f7fbff, #e1ebf6 70%, #c6d7ea); box-shadow: 0 4px 0 #8ea5bf, 0 8px 18px rgba(0 0 0 / 0.45); }
+    .dish--opt .dish__hanzi { color: #1d2c48; }
+    .dish--opt .dish__key { color: #6b819e; }
+    .is-en .order__meaning { overflow-wrap: break-word; hyphens: auto; }
+    .order__pos { font: 700 0.8em 'Outfit', sans-serif; color: #b7791f; margin-right: 3px; }
+    .order__gap {
+      display: -webkit-box; -webkit-line-clamp: 10; -webkit-box-orient: vertical; overflow: hidden;
+      font-weight: 600; font-size: 0.94em; line-height: 1.22; overflow-wrap: break-word; hyphens: auto;
+    }
+    .order__blank { display: inline-block; width: 2.2em; height: 0.85em; border-bottom: 2px solid var(--nm-red); vertical-align: baseline; }
+    .customer--critic .order__blank { border-color: #c9b6ff; }
+    .has-gaps .pass__hint { min-height: 2.6em; line-height: 1.3; }
+    .pass__hint.is-why {
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+      color: #ffe2b0; line-height: 1.3;
+    }
+    .pass__hint.is-why b { color: var(--nm-gold); }
+    .wrow--gap { grid-template-columns: minmax(0, 1fr) auto; }
+    .wrow__sent { font-size: 0.9rem; line-height: 1.35; overflow-wrap: break-word; }
+    .wrow__sent b { color: var(--nm-gold); }
+    .wrow__why { grid-column: 1; font-size: 0.78rem; line-height: 1.35; color: var(--clr-text-muted); }
+    .wrow__skill { margin-right: 6px; font: 700 0.62rem 'Outfit', sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--nm-amber); }
+    .wrow--gap .wrow__end { grid-row: 1 / span 2; grid-column: 2; }
+
     /* =====================================================================
        7. Responsive
        ===================================================================== */
@@ -804,7 +841,7 @@
       <ul>
         <li>Customers sit at your counter and order a word. Serve the matching dish from the kitchen pass before their patience ring runs out.</li>
         <li><strong>Tap a dish, then tap the customer</strong> — or drag the dish onto them.</li>
-        <li>Day 1 orders show the meaning, Day 2 adds tone-coloured pinyin, Day 3 brings 🔊 listening orders and 👑 VIPs, Day 4 the grumpy 🧐 Food Critic.</li>
+        <li id="how-days">Day 1 orders show the meaning, Day 2 adds tone-coloured pinyin, Day 3 brings 🔊 listening orders and 👑 VIPs, Day 4 the grumpy 🧐 Food Critic.</li>
         <li>Fast, correct serves build a combo and bigger tips. Lose a customer and you lose a ⭐ — run out and the stall closes.</li>
         <li>Spend coins each evening on upgrades. Survive 7 nights to become a Market Legend.</li>
         <li>Keyboard: <kbd>1</kbd>–<kbd>8</kbd> pick a dish, <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> <kbd>T</kbd> serve a seat (or replay a spoken order), <kbd>Esc</kbd> pause.</li>
@@ -834,7 +871,7 @@
       <div class="lantern-wrap" style="right:24%;animation-delay:-0.7s" aria-hidden="true"><div class="lantern"><i></i></div></div>
       <div class="lantern-wrap" style="right:5%;animation-delay:-2.4s" aria-hidden="true"><div class="lantern"><i></i></div></div>
       <div class="awning" aria-hidden="true"></div>
-      <div class="sign" aria-hidden="true"><b lang="zh">夜市</b><small>Night Market</small></div>
+      <div class="sign" id="sign" aria-hidden="true"><b lang="zh">夜市</b><small>Night Market</small></div>
       <div class="seats" id="seats"></div>
       <div class="counter" aria-hidden="true"><div class="counter__keys" id="counter-keys"></div></div>
     </div>
@@ -868,6 +905,8 @@
       const BEST_PREFIX = 'nightMarketBest:';
       const PREFS_KEY = 'nightMarketPrefs';
       const ZH_NUM = ['一', '二', '三', '四', '五', '六', '七'];
+      const EN_NIGHT = ['First night', 'Second night', 'Third night', 'Fourth night', 'Fifth night', 'Sixth night', 'Final night'];
+      const LANGS = ['zh', 'en'];
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       const PACES = {
@@ -875,7 +914,7 @@
         bustling: { patience: 34, spawn: 3.8, quota: 1.2 },
         rush: { patience: 25, spawn: 2.7, quota: 1.4 },
       };
-      const MODE_BONUS = { meaning: 0, pinyin: 4, plain: 3, listen: 6 };
+      const MODE_BONUS = { meaning: 0, pinyin: 4, plain: 3, listen: 6, gap: 8 };
       const TYPE_PAY = { normal: 1, vip: 2, critic: 3 };
 
       const FACES = ['🧑', '👩', '👨', '👵', '👴', '🧒', '👧', '👦', '🧔', '👩‍🦱', '👨‍🦰', '🐼', '🦊', '🐱', '🐯', '🐰', '🐨', '🐻', '🐸'];
@@ -890,7 +929,8 @@
         { id: 'tea', icon: '🍵', name: 'Warm Tea', zh: '热茶', prices: [40, 90, 170],
           desc: t => `Patience drains ${12 * (t + 1)}% slower (now ${12 * t}%).` },
         { id: 'menu', icon: '📋', name: 'Menu Board', zh: '菜单', prices: [50, 130],
-          desc: t => t === 0 ? 'The dish you pick shows its toneless pinyin.' : 'Every dish shows its toneless pinyin.' },
+          desc: t => t === 0 ? 'The dish you pick shows its toneless pinyin.' : 'Every dish shows its toneless pinyin.',
+          descEn: t => t === 0 ? 'The dish you pick shows a short definition.' : 'Every dish shows a short definition.' },
         { id: 'cat', icon: '😺', name: 'Lucky Cat', zh: '招财猫', prices: [50, 110, 200],
           desc: t => `+${15 * (t + 1)}% tips (now +${15 * t}%).` },
         { id: 'lantern', icon: '🏮', name: 'Lantern', zh: '灯笼', prices: [70, 160],
@@ -907,7 +947,7 @@
         voiceToggle: $('voice-toggle'), voiceLabel: $('voice-toggle-label'), voiceNote: $('voice-note'),
         sfxToggle: $('sfx-toggle'),
         game: $('game-screen'), seats: $('seats'), counterKeys: $('counter-keys'), tray: $('tray'),
-        passHint: $('pass-hint'), lights: $('lights'),
+        passHint: $('pass-hint'), lights: $('lights'), sign: $('sign'), howDays: $('how-days'),
         hudDay: $('hud-day'), hudCoins: $('hud-coins'), hudCoinsChip: $('hud-coins-chip'), hudRep: $('hud-rep'),
         hudCombo: $('hud-combo'), hudComboChip: $('hud-combo-chip'), hudLeft: $('hud-left'), pauseBtn: $('pause-btn'),
         overlay: $('overlay'), overlayCard: $('overlay-card'), fireworks: $('fireworks'),
@@ -918,9 +958,11 @@
          3. State
          =================================================================== */
       const S = {
-        levelKey: getActiveLevel(),
+        levelKey: getActiveLevel({ langs: LANGS }),
+        lang: 'zh',       // 'zh' (HSK / Mandarin sheets) or 'en' (TOEIC / English sheets)
+        grammar: [],      // TOEIC sentence items (fill-in orders); empty for Mandarin and custom sheets
         words: [], fallback: false, loading: false, loadToken: 0,
-        pace: 'bustling', voice: true, sfx: true, voiceOK: false,
+        pace: 'bustling', voice: true, sfx: true, voiceOK: false, voiceZh: false, voiceEn: false,
         phase: 'setup',   // setup · intro · day · shop · final
         paused: false,
         run: null,        // per-run: day, coins, earned, rep, upgrades, word log
@@ -955,6 +997,89 @@
       }
 
       function announce(msg) { dom.live.textContent = msg; }
+
+      /* ---------- English (TOEIC) helpers ---------- */
+      const isEn = () => S.lang === 'en';
+      /** Progress key: words use their text, sentence items use '§' + id (shared with the other games). */
+      const keyOf = w => w.key || w.vocab;
+      const completeSentence = g => g.prompt.replace('___', g.options[0]);
+
+      /**
+       * "Which sentence is correct?" items have whole sentences as options —
+       * too long for a dish. Turn the part that differs into the gap, e.g.
+       * "She ___ coffee." with options "doesn't like" / "don't like" / …
+       */
+      function gapFromSentence(g) {
+        const toks = g.options.map(o => o.split(' '));
+        const first = toks[0];
+        let pre = 0;
+        while (toks.every(t => pre < t.length - 1 && t[pre] === first[pre])) pre++;
+        let suf = 0;
+        while (toks.every(t => t.length - suf - 1 > pre && t[t.length - 1 - suf] === first[first.length - 1 - suf])) suf++;
+        const mids = toks.map(t => t.slice(pre, t.length - suf).join(' '));
+        if (mids.some(m => !m || m.length > 34) || new Set(mids).size < mids.length) return null;
+        return { ...g, prompt: [...first.slice(0, pre), '___', ...first.slice(first.length - suf)].join(' '), options: mids };
+      }
+
+      function grammarFor(key) {
+        if (typeof toeicGrammarItems !== 'function') return [];
+        return toeicGrammarItems(key)
+          .map(g => (g.skill === 'Sentence' ? gapFromSentence(g) : g))
+          .filter(g => g && g.prompt.includes('___') && g.options.length >= 2);
+      }
+
+      /** A dish standing for one option of a sentence item. Option 0 is the right answer. */
+      function optionDish(g, i) {
+        return { vocab: g.options[i], pinyin: '', pos: '', meaning: '', lang: 'en', opt: true, gram: g, key: i === 0 ? `§${g.id}` : `§${g.id}:${i}` };
+      }
+
+      function gapPromptHtml(g) {
+        return escapeHtml(g.prompt).replace('___', '<span class="order__blank" aria-hidden="true"></span>');
+      }
+
+      /** Resolves true when an English voice is available on this device. */
+      function hasEnglishVoice(timeoutMs = 1500) {
+        if (typeof speechSynthesis === 'undefined') return Promise.resolve(false);
+        if (findEnglishVoice()) return Promise.resolve(true);
+        return new Promise(resolve => {
+          const start = Date.now();
+          const poll = setInterval(() => {
+            const v = findEnglishVoice();
+            if (v || Date.now() - start > timeoutMs) { clearInterval(poll); resolve(!!v); }
+          }, 150);
+        });
+      }
+
+      /** Shrink an English dish label until it fits its card (words are far longer than 1–4 hanzi). */
+      function fitDish(card) {
+        const el = card && card.querySelector('.dish__hanzi');
+        if (!el) return;
+        el.style.fontSize = '';
+        el.style.overflowWrap = '';
+        let size = parseFloat(getComputedStyle(el).fontSize);
+        const maxLines = /\s/.test(el.textContent.trim()) ? 3 : 1;
+        const tooBig = () => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > size * 1.12 * maxLines + 2;
+        for (let i = 0; i < 14 && size > 9 && tooBig(); i++) {
+          size -= 0.75;
+          el.style.fontSize = `${size}px`;
+        }
+        if (tooBig()) el.style.overflowWrap = 'anywhere';
+      }
+
+      /** The line above the kitchen pass doubles as a grammar tip after sentence orders. */
+      let whyTimer = 0;
+      const PASS_HINT = dom.passHint.textContent;
+      function showWhy(html) {
+        clearTimeout(whyTimer);
+        dom.passHint.innerHTML = html;
+        dom.passHint.classList.add('is-why');
+        whyTimer = setTimeout(resetHint, 9000);
+      }
+      function resetHint() {
+        clearTimeout(whyTimer);
+        dom.passHint.classList.remove('is-why');
+        dom.passHint.textContent = PASS_HINT;
+      }
 
       function toast(msg, kind = '') {
         const t = document.createElement('div');
@@ -1079,6 +1204,9 @@
       async function loadWords() {
         const token = ++S.loadToken;
         S.loading = true;
+        S.lang = levelLang(S.levelKey);
+        S.grammar = isEn() ? grammarFor(S.levelKey) : [];
+        applyLangUi();
         updateStartBtn();
         const label = getLevelLabel(S.levelKey);
         dom.vocabStatus.textContent = `Loading ${label}…`;
@@ -1101,7 +1229,7 @@
           dom.vocabError.textContent = `Couldn't load "${label}" (${res.error}). You can still play with the ${S.words.length}-word sample list.`;
           dom.vocabStatus.textContent = `${S.words.length} sample words ready`;
         } else {
-          dom.vocabStatus.textContent = `${S.words.length} words ready from ${label}`;
+          dom.vocabStatus.textContent = `${S.words.length} words${S.grammar.length ? ` and ${S.grammar.length} sentence items` : ''} ready from ${label}`;
         }
         if (S.words.length < MIN_WORDS) {
           dom.vocabStatus.textContent = `This curriculum needs at least ${MIN_WORDS} words to run a stall.`;
@@ -1114,7 +1242,7 @@
         const ok = !S.loading && S.words.length >= MIN_WORDS;
         dom.startBtn.disabled = !ok;
         dom.startBtn.textContent = S.loading ? 'Loading words…'
-          : S.fallback ? 'Open the stall with sample words' : 'Open the stall 开张!';
+          : S.fallback ? 'Open the stall with sample words' : isEn() ? 'Open the stall' : 'Open the stall 开张!';
       }
 
       function updateBestNote() {
@@ -1130,12 +1258,26 @@
         dom.voiceLabel.classList.toggle('is-disabled', !S.voiceOK);
         dom.voiceNote.textContent = S.voiceOK
           ? 'From Day 3, some customers say their order out loud.'
-          : 'No Mandarin voice on this device — spoken orders are skipped.';
+          : `No ${isEn() ? 'English' : 'Mandarin'} voice on this device — spoken orders are skipped.`;
+      }
+
+      /** Swap the language-specific copy and voice when the curriculum changes language. */
+      const HOW_DAYS_ZH = dom.howDays.innerHTML;
+      const SIGN_ZH = dom.sign.innerHTML;
+      function applyLangUi() {
+        const en = isEn();
+        document.body.classList.toggle('is-en', en);
+        document.body.classList.toggle('has-gaps', S.grammar.length > 0);
+        dom.howDays.innerHTML = !en ? HOW_DAYS_ZH
+          : `Day 1 orders show a definition${S.grammar.length ? ', Day 2 adds TOEIC fill-in-the-blank sentences' : ''}, Day 3 brings 🔊 listening orders and 👑 VIPs, Day 4 the grumpy 🧐 Food Critic.`;
+        dom.sign.innerHTML = en ? '<b>Night Market</b><small>Street food</small>' : SIGN_ZH;
+        S.voiceOK = en ? S.voiceEn : S.voiceZh;
+        syncVoiceUi();
       }
 
       function initSetup() {
         loadPrefs();
-        populateLevelSelect(dom.levelSelect);
+        populateLevelSelect(dom.levelSelect, { langs: LANGS });
         dom.levelSelect.value = S.levelKey;
         dom.levelSelect.addEventListener('change', () => {
           S.levelKey = dom.levelSelect.value;
@@ -1149,7 +1291,13 @@
         dom.sfxToggle.addEventListener('change', () => { S.sfx = dom.sfxToggle.checked; savePrefs(); });
         dom.voiceToggle.addEventListener('change', () => { S.voice = dom.voiceToggle.checked; savePrefs(); });
         syncVoiceUi();
-        hasChineseVoice().then(ok => { S.voiceOK = ok; syncVoiceUi(); });
+        hasChineseVoice().then(ok => { S.voiceZh = ok; if (!isEn()) { S.voiceOK = ok; syncVoiceUi(); } });
+        hasEnglishVoice().then(ok => { S.voiceEn = ok; if (isEn()) { S.voiceOK = ok; syncVoiceUi(); } });
+        let fitRaf = 0;
+        window.addEventListener('resize', () => {
+          cancelAnimationFrame(fitRaf);
+          fitRaf = requestAnimationFrame(() => { if (isEn() && S.day) S.day.cards.forEach(fitDish); });
+        });
         dom.startBtn.addEventListener('click', startRun);
         buildLights();
         loadWords();
@@ -1207,12 +1355,20 @@
         const pace = PACES[S.pace];
         const pool = [];
         const inPool = new Set();
-        [...run.carry, ...pickStudyWords(S.words, POOL_SIZE, S.levelKey)].forEach(w => {
+        [...run.carry.filter(w => !w.gram), ...pickStudyWords(S.words, POOL_SIZE, S.levelKey)].forEach(w => {
           if (!inPool.has(w.vocab)) { inPool.add(w.vocab); pool.push(w); }
         });
+        // TOEIC sentence items: yesterday's misses first, then a weighted study pick.
+        const gapPool = [];
+        if (S.grammar.length) {
+          const studied = pickStudyWords(S.grammar.map(g => ({ vocab: `§${g.id}`, g })), 24, S.levelKey).map(x => x.g);
+          [...run.carry.filter(w => w.gram).map(w => w.gram), ...studied].forEach(g => {
+            if (!gapPool.includes(g)) gapPool.push(g);
+          });
+        }
 
         S.day = {
-          pool,
+          pool, gapPool,
           quota: Math.round((4 + dayNum * 2) * pace.quota),
           spawned: 0, done: 0, served: 0, lost: 0,
           combo: 0, bestCombo: 0, coins: 0,
@@ -1246,6 +1402,7 @@
         deselect();
         cancelPress();
         S.run.carry = [...d.wrong.values()];
+        resetHint();
         Sfx.dayEnd();
         if (S.run.day >= TOTAL_DAYS) finishRun(true);
         else showShop();
@@ -1256,6 +1413,7 @@
         hideOverlay();
         cancelPress();
         hidePop();
+        resetHint();
         if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
         S.phase = 'setup';
         S.paused = false;
@@ -1353,6 +1511,26 @@
         return entries[0][0];
       }
 
+      /** English orders: definition (Day 1), TOEIC fill-in sentences (Day 2+), spoken words (Day 3+). */
+      function modeForEn(type) {
+        const gaps = S.grammar.length > 0;
+        if (type === 'critic' && gaps) return 'gap';
+        const day = S.run.day;
+        const weights = day === 1 ? { meaning: 1 }
+          : day === 2 ? { meaning: 0.6, gap: 0.4 }
+            : day < 5 ? { meaning: 0.4, gap: 0.35, listen: 0.25 }
+              : { meaning: 0.3, gap: 0.4, listen: 0.3 };
+        if (!(S.voice && S.voiceOK)) delete weights.listen;
+        if (!gaps) delete weights.gap;
+        const entries = Object.entries(weights);
+        let r = Math.random() * entries.reduce((a, [, v]) => a + v, 0);
+        for (const [mode, v] of entries) { r -= v; if (r <= 0) return mode; }
+        return entries[0][0];
+      }
+
+      /** Dishes held for pending orders: the ordered dish plus a sentence order's look-alike options. */
+      const orderVocab = o => [o.word.vocab, ...(o.decoys || [])];
+
       function patienceFor(type, orders) {
         let s = PACES[S.pace].patience * (1 - 0.035 * (S.run.day - 1));
         s += orders.reduce((a, o) => a + MODE_BONUS[o.mode], 0);
@@ -1365,19 +1543,24 @@
         const d = S.day;
         const free = d.seats.map((c, i) => (c ? -1 : i)).filter(i => i >= 0);
         if (!free.length) return false;
-        const capacity = d.slots.length - 2 - pendingOrders().length;
+        const capacity = d.slots.length - 2 - pendingOrders().reduce((a, o) => a + orderVocab(o).length, 0);
         if (capacity < 1) return false;
         let type = chooseType();
         if (type === 'vip' && capacity < 2) type = 'normal';
 
-        const reserved = new Set(pendingOrders().map(o => o.word.vocab));
+        const reserved = new Set(pendingOrders().flatMap(orderVocab));
         const orders = [];
         for (let i = 0; i < (type === 'vip' ? 2 : 1); i++) {
-          const word = pickOrderWord(reserved);
+          let mode = isEn() ? modeForEn(type) : null;
+          let word = mode === 'gap' ? pickGapOrder(reserved) : null;
+          if (mode === 'gap' && !word) mode = 'meaning';
+          if (!word) word = pickOrderWord(reserved);
           if (!word) break;
-          reserved.add(word.vocab);
-          d.orderCounts.set(word.vocab, (d.orderCounts.get(word.vocab) || 0) + 1);
-          orders.push({ word, mode: modeFor(type, word), done: false, failed: false });
+          const order = { word, mode: mode || modeFor(type, word), done: false, failed: false };
+          if (word.decoys) order.decoys = word.decoys;
+          orderVocab(order).forEach(v => reserved.add(v));
+          d.orderCounts.set(keyOf(word), (d.orderCounts.get(keyOf(word)) || 0) + 1);
+          orders.push(order);
         }
         if (!orders.length) return false;
         if (type === 'vip' && orders.length < 2) type = 'normal';
@@ -1479,7 +1662,9 @@
       function speakOrder(c) {
         const listen = c.orders.filter(o => !o.done && o.mode === 'listen');
         if (!listen.length) return false;
-        if (!speakChinese(listen.map(o => o.word.vocab).join('，'))) {
+        const spoken = isEn() ? speakEnglish(listen.map(o => o.word.vocab).join(', '))
+          : speakChinese(listen.map(o => o.word.vocab).join('，'));
+        if (!spoken) {
           listen.forEach(o => { o.mode = o.word.pinyin ? 'pinyin' : 'meaning'; });
           renderBubble(c);
           return false;
@@ -1491,11 +1676,13 @@
         return c.orders.filter(o => !o.done).map(o => {
           if (o.mode === 'meaning') return `"${o.word.meaning}"`;
           if (o.mode === 'listen') return 'a spoken order';
+          if (o.mode === 'gap') return `the sentence "${o.word.gram.prompt.replace('___', 'blank')}"`;
           return o.word.pinyin;
         }).join(' and ');
       }
 
       function orderHtml(o, showWanted) {
+        if (isEn()) return orderHtmlEn(o, showWanted);
         let inner;
         if (o.done) inner = `<span class="order__done" lang="zh">✓ ${escapeHtml(o.word.vocab)}</span>`;
         else if (showWanted) inner = `<span class="order__wanted" lang="zh">想要 ${escapeHtml(o.word.vocab)}</span>`;
@@ -1507,8 +1694,21 @@
         return `<div class="order${o.done ? ' is-done' : ''}"${title}>${inner}</div>`;
       }
 
+      function orderHtmlEn(o, showWanted) {
+        const w = o.word;
+        let inner;
+        if (o.done) inner = `<span class="order__done">✓ ${escapeHtml(w.vocab)}</span>`;
+        else if (showWanted) inner = `<span class="order__wanted">Wanted: ${escapeHtml(w.vocab)}</span>`;
+        else if (o.mode === 'gap') inner = `<span class="order__gap">${gapPromptHtml(w.gram)}</span>`;
+        else if (o.mode === 'meaning') {
+          inner = `<span class="order__meaning">${w.pos ? `<span class="order__pos">${escapeHtml(w.pos)}</span>` : ''}${escapeHtml(w.meaning)}</span>`;
+        } else inner = '<span class="order__listen">🔊<span class="wave"><i></i><i></i><i></i></span></span>';
+        const full = o.done || showWanted ? '' : o.mode === 'gap' ? w.gram.prompt : o.mode === 'meaning' ? w.meaning : '';
+        return `<div class="order${o.done ? ' is-done' : ''}"${full ? ` title="${escapeHtml(full)}"` : ''}>${inner}</div>`;
+      }
+
       function renderBubble(c, showWanted = false) {
-        const tag = c.type === 'vip' ? 'VIP<span class="bubble__zh"> · 贵宾</span>' : c.type === 'critic' ? 'Critic<span class="bubble__zh"> · 美食家</span>' : '';
+        const tag = isEn() ? (c.type === 'vip' ? 'VIP' : c.type === 'critic' ? 'Critic' : '') : c.type === 'vip' ? 'VIP<span class="bubble__zh"> · 贵宾</span>' : c.type === 'critic' ? 'Critic<span class="bubble__zh"> · 美食家</span>' : '';
         c.bubble.innerHTML = c.orders.map(o => orderHtml(o, showWanted)).join('') +
           (tag ? `<span class="bubble__tag">${tag}</span>` : '');
         const listenPending = c.orders.some(o => !o.done && o.mode === 'listen');
@@ -1551,7 +1751,7 @@
           b.className = 'seat';
           b.dataset.seat = String(i);
           b.setAttribute('aria-label', `Seat ${SEAT_KEYS[i]}: empty`);
-          b.innerHTML = '<span class="seat__empty" lang="zh">空位</span>';
+          b.innerHTML = isEn() ? '<span class="seat__empty">free</span>' : '<span class="seat__empty" lang="zh">空位</span>';
           dom.seats.appendChild(b);
           const k = document.createElement('span');
           k.className = 'counter__key';
@@ -1582,6 +1782,7 @@
       }
 
       function renderSlot(i, pop = false) {
+        if (isEn()) { renderSlotEn(i, pop); return; }
         const d = S.day;
         const s = d.slots[i];
         const card = d.cards[i];
@@ -1602,6 +1803,34 @@
           `<span class="dish__food" aria-hidden="true">${foodFor(w.vocab)}<span class="steam"><i></i><i></i><i></i></span></span>` +
           `<span class="dish__hanzi" lang="zh">${escapeHtml(w.vocab)}</span>` +
           `<span class="dish__hint">${escapeHtml(stripToneMarks(w.pinyin || ''))}</span>` + reveal;
+      }
+
+      function renderSlotEn(i, pop) {
+        const s = S.day.slots[i];
+        const card = S.day.cards[i];
+        const w = s.word;
+        const bad = s.state === 'bad';
+        let reveal = '';
+        if (s.state !== 'idle') {
+          reveal = w.opt
+            ? `<span class="dish__reveal"><span class="dish__reveal-tag">${bad ? 'That was' : escapeHtml(w.gram.skill)}</span>` +
+              `<span class="dish__reveal-hz">${escapeHtml(w.vocab)}</span>${bad ? '<span class="dish__reveal-mean">a sentence option</span>' : ''}</span>`
+            : `<span class="dish__reveal">${bad ? `<span class="dish__reveal-tag">That was</span><span class="dish__reveal-hz">${escapeHtml(w.vocab)}</span>` : ''}` +
+              `${w.pos ? `<span class="dish__reveal-py">${escapeHtml(w.pos)}</span>` : ''}` +
+              `<span class="dish__reveal-mean" title="${escapeHtml(w.meaning)}">${escapeHtml(w.meaning)}</span></span>`;
+        }
+        const longest = Math.max(...w.vocab.split(/\s+/).map(t => t.length));
+        card.className = `dish dish--en${longest >= 11 ? ' dish--w3' : longest >= 8 ? ' dish--w2' : ''}${w.opt ? ' dish--opt' : ''}` +
+          (S.selected === i ? ' is-selected' : '') + (s.state !== 'idle' ? ` is-${s.state}` : '') + (pop ? ' is-new' : '');
+        card.setAttribute('aria-label', `Dish ${i + 1}: ${w.vocab}${w.opt ? ' (sentence option)' : ''}${s.state !== 'idle' && !w.opt ? ` — ${w.meaning}` : ''}`);
+        card.setAttribute('aria-pressed', String(S.selected === i));
+        const hint = w.opt ? '' : `${w.pos ? `${w.pos} ` : ''}${w.meaning}`;
+        card.innerHTML =
+          `<span class="dish__key" aria-hidden="true">${i + 1}</span>` +
+          `<span class="dish__food" aria-hidden="true">${foodFor(w.vocab)}<span class="steam"><i></i><i></i><i></i></span></span>` +
+          `<span class="dish__hanzi" lang="en">${escapeHtml(w.vocab)}</span>` +
+          `<span class="dish__hint">${escapeHtml(hint)}</span>` + reveal;
+        fitDish(card);
       }
 
       function fitsTray(word, skipIdx) {
@@ -1626,7 +1855,7 @@
       /** Choose a word for a new order and make sure its dish is on the pass. */
       function pickOrderWord(reserved) {
         const d = S.day;
-        const onTray = d.slots.map((s, i) => i).filter(i => d.slots[i].state === 'idle' && !reserved.has(d.slots[i].word.vocab));
+        const onTray = d.slots.map((s, i) => i).filter(i => d.slots[i].state === 'idle' && !d.slots[i].word.opt && !reserved.has(d.slots[i].word.vocab));
         if (onTray.length && Math.random() < 0.35) return d.slots[pick(onTray)].word;
 
         const count = w => d.orderCounts.get(w.vocab) || 0;
@@ -1639,6 +1868,50 @@
           if (i !== undefined) { placeInSlot(i, w); return w; }
         }
         return onTray.length ? d.slots[pick(onTray)].word : null;
+      }
+
+      /**
+       * English sentence order: pick a TOEIC item and put its answer plus up to
+       * two look-alike options ("goes" / "go" / "going") on the pass as specials.
+       * Returns the answer dish (with .decoys) or null if the pass has no room.
+       */
+      function pickGapOrder(reserved) {
+        const d = S.day;
+        const slotOrder = replaceableSlots(reserved);
+        if (slotOrder.length < 2) return null;
+        const pending = new Set(pendingOrders().map(o => keyOf(o.word)));
+        const count = g => d.orderCounts.get(`§${g.id}`) || 0;
+        const list = d.gapPool.filter(g => !pending.has(`§${g.id}`)).sort((a, b) => count(a) - count(b));
+        for (const g of list) {
+          const tray = d.slots.map(s => s.word);
+          const used = [];
+          const place = w => {
+            const idx = slotOrder.find(k => !used.includes(k) && tray.every((x, j) => j === k || !conflicts(w, x)));
+            if (idx === undefined) return false;
+            tray[idx] = w;
+            used.push(idx);
+            return true;
+          };
+          const answer = optionDish(g, 0);
+          if (!place(answer)) continue;
+          const decoys = shuffleArray(g.options.slice(1).map((_, k) => optionDish(g, k + 1))).filter(w => used.length < 3 && place(w));
+          if (!decoys.length) continue;
+          used.forEach(k => placeInSlot(k, tray[k]));
+          answer.decoys = decoys.map(w => w.vocab);
+          return answer;
+        }
+        return null;
+      }
+
+      /** Clear sentence options whose order is finished, so the pass only holds live choices. */
+      function clearSpentOptions() {
+        const d = S.day;
+        const reserved = new Set(pendingOrders().flatMap(orderVocab));
+        d.slots.forEach((s, i) => {
+          if (!s.word.opt || s.state !== 'idle' || reserved.has(s.word.vocab)) return;
+          const w = pickDecoy(i);
+          if (w) placeInSlot(i, w);
+        });
       }
 
       function pickDecoy(i) {
@@ -1657,6 +1930,7 @@
         s.state = 'idle';
         s.t = 0;
         renderSlot(i);
+        if (s.word.opt) clearSpentOptions();
       }
 
       /* ===================================================================
@@ -1710,7 +1984,7 @@
         const w = order.word;
         order.done = true;
         if (!order.failed) {
-          recordAnswer(S.levelKey, w.vocab, true);
+          recordAnswer(S.levelKey, keyOf(w), true);
           logWord(w, true);
         }
         d.combo++;
@@ -1731,16 +2005,21 @@
           renderBubble(c);
           setState(c, 'eating');
           c.el.classList.remove('is-impatient', 'is-critical', 'is-frown');
-          emote(c, c.type === 'critic' ? '不错!' : '好吃!', 'good');
+          emote(c, isEn() ? (c.type === 'critic' ? 'Not bad!' : 'Delicious!') : c.type === 'critic' ? '不错!' : '好吃!', 'good');
           d.served++;
           d.done++;
           run.served++;
         } else {
           c.patience = Math.min(c.max, c.patience + c.max * 0.2);
           renderBubble(c);
-          emote(c, '还有…', 'info');
+          emote(c, isEn() ? 'And…' : '还有…', 'info');
         }
-        announce(`Correct! ${w.vocab}, ${w.pinyin}, ${w.meaning}. Plus ${earned} coins.`);
+        if (w.opt) {
+          clearSpentOptions();
+          showWhy(`<b>${escapeHtml(w.gram.skill)}</b> · ${escapeHtml(completeSentence(w.gram))} — ${escapeHtml(w.gram.why)}`);
+          announce(`Correct! ${completeSentence(w.gram)} ${w.gram.why} Plus ${earned} coins.`);
+        } else if (isEn()) announce(`Correct! ${w.vocab}: ${w.meaning}. Plus ${earned} coins.`);
+        else announce(`Correct! ${w.vocab}, ${w.pinyin}, ${w.meaning}. Plus ${earned} coins.`);
       }
 
       function serveWrong(c, slotIdx) {
@@ -1748,9 +2027,9 @@
         const target = c.orders.find(o => !o.done && !o.failed);
         if (target) {
           target.failed = true;
-          recordAnswer(S.levelKey, target.word.vocab, false);
+          recordAnswer(S.levelKey, keyOf(target.word), false);
           logWord(target.word, false);
-          d.wrong.set(target.word.vocab, target.word);
+          d.wrong.set(keyOf(target.word), target.word);
         }
         S.run.dishesBad++;
         c.patience -= c.max * 0.25;
@@ -1761,9 +2040,15 @@
         d.slots[slotIdx].t = 2.3;
         renderSlot(slotIdx);
         Sfx.wrong();
-        emote(c, '不对!', 'bad');
+        emote(c, isEn() ? 'Wrong dish!' : '不对!', 'bad');
         const w = d.slots[slotIdx].word;
-        announce(`Not that one. That dish was ${w.vocab}, ${w.pinyin}, ${w.meaning}.`);
+        const gapOrder = c.orders.find(o => !o.done && o.mode === 'gap');
+        if (gapOrder) {
+          const g = gapOrder.word.gram;
+          showWhy(`<b>Not “${escapeHtml(w.vocab)}”.</b> ${escapeHtml(g.skill)}: ${escapeHtml(g.why)}`);
+          announce(`Not that one. "${w.vocab}" doesn't fit. Hint: ${g.why}`);
+        } else if (isEn()) announce(`Not that one. That dish was ${w.vocab}${w.meaning ? `: ${w.meaning}` : ''}.`);
+        else announce(`Not that one. That dish was ${w.vocab}, ${w.pinyin}, ${w.meaning}.`);
       }
 
       function storm(c) {
@@ -1772,14 +2057,19 @@
         c.orders.forEach(o => {
           if (o.done || o.failed) return;
           o.failed = true;
-          recordAnswer(S.levelKey, o.word.vocab, false);
+          recordAnswer(S.levelKey, keyOf(o.word), false);
           logWord(o.word, false);
-          d.wrong.set(o.word.vocab, o.word);
+          d.wrong.set(keyOf(o.word), o.word);
         });
+        const missedGap = c.orders.find(o => !o.done && o.mode === 'gap');
+        if (missedGap) {
+          const g = missedGap.word.gram;
+          showWhy(`<b>They wanted “${escapeHtml(g.options[0])}”.</b> ${escapeHtml(completeSentence(g))} — ${escapeHtml(g.why)}`);
+        }
         renderBubble(c, true);
         setState(c, 'storming');
         c.el.classList.remove('is-impatient', 'is-critical', 'is-frown');
-        emote(c, '哼!', 'bad');
+        emote(c, isEn() ? 'Hmph!' : '哼!', 'bad');
         Sfx.storm();
         d.combo = 0;
         d.lost++;
@@ -1793,14 +2083,15 @@
           if (run.rep <= 0) d.closing = 1.6;
         }
         announce(`A customer left angry. They wanted ${c.orders.filter(o => !o.done).map(o => o.word.vocab).join(', ')}.`);
+        if (missedGap) clearSpentOptions();
         updateHud();
       }
 
       function logWord(w, right) {
         const log = S.run.log;
-        const e = log.get(w.vocab) || { w, right: 0, wrong: 0 };
+        const e = log.get(keyOf(w)) || { w, right: 0, wrong: 0 };
         if (right) e.right++; else e.wrong++;
-        log.set(w.vocab, e);
+        log.set(keyOf(w), e);
       }
 
       function addCoins(amount, c) {
@@ -1878,6 +2169,7 @@
 
       function dayNews(day) {
         const listen = S.voice && S.voiceOK;
+        if (isEn()) return dayNewsEn(day, listen);
         switch (day) {
           case 1: return 'Orders show the <strong>English meaning</strong>. Find the dish with the matching characters!';
           case 2: return 'New: <strong>pinyin orders</strong> in tone colours — <span class="tone-1">flat</span>, <span class="tone-2">rising</span>, <span class="tone-3">dipping</span>, <span class="tone-4">falling</span>.';
@@ -1891,12 +2183,31 @@
         }
       }
 
+      function dayNewsEn(day, listen) {
+        const gaps = S.grammar.length > 0;
+        switch (day) {
+          case 1: return 'Orders show an <strong>English definition</strong> (with its part of speech). Serve the dish with the matching word!';
+          case 2: return gaps
+            ? 'New: <strong>fill-in orders</strong> — a TOEIC sentence with a gap. Look-alike <strong>specials</strong> join the pass; serve the one that completes the sentence correctly.'
+            : 'The crowd keeps growing. Keep your combo alive for bigger tips!';
+          case 3: return (listen
+            ? 'New: <strong>🔊 spoken orders</strong> — the customer says the word; find its spelling. Tap the bubble (or its seat key) to hear it again. '
+            : 'Spoken orders are off (no English voice here). ') +
+            'And <strong>👑 VIPs</strong> who order two dishes and tip double.';
+          case 4: return gaps
+            ? 'New: the grumpy <strong>🧐 Food Critic</strong> — only orders fill-in sentences, short fuse, pays triple.'
+            : 'New: the grumpy <strong>🧐 Food Critic</strong> — short fuse, pays triple.';
+          case 7: return 'Final night! The whole market is watching — become a <strong>Market Legend</strong>.';
+          default: return 'The crowd keeps growing. Keep your combo alive for bigger tips!';
+        }
+      }
+
       function showIntro() {
         const d = S.day;
         const run = S.run;
         showOverlay(`
           <span class="kicker">Night ${run.day} of ${TOTAL_DAYS}</span>
-          <span class="big-zh" lang="zh">第${ZH_NUM[run.day - 1]}天</span>
+          ${isEn() ? `<span class="big-zh">${EN_NIGHT[run.day - 1]}</span>` : `<span class="big-zh" lang="zh">第${ZH_NUM[run.day - 1]}天</span>`}
           <h2 id="overlay-title">Day ${run.day}</h2>
           <p class="news">${dayNews(run.day)}</p>
           ${seatsForDay(run.day) > seatsForDay(run.day - 1)
@@ -1910,7 +2221,7 @@
             ${d.lanterns ? `<li>🏮 ${d.lanterns} forgiven</li>` : ''}
           </ul>
           <div class="card-actions">
-            <button class="btn nm-btn btn--block" type="button" data-action="begin-day" data-autofocus>Open the stall 开张!</button>
+            <button class="btn nm-btn btn--block" type="button" data-action="begin-day" data-autofocus>${isEn() ? 'Open the stall' : 'Open the stall 开张!'}</button>
           </div>`);
       }
 
@@ -1922,7 +2233,7 @@
         hidePop();
         dom.game.classList.add('is-paused');
         showOverlay(`
-          <span class="big-zh" lang="zh">休息</span>
+          ${isEn() ? '<span class="big-zh">Break time</span>' : '<span class="big-zh" lang="zh">休息</span>'}
           <h2 id="overlay-title">Paused</h2>
           <p>Your customers are politely waiting. Take a breather.</p>
           <div class="card-actions">
@@ -1940,11 +2251,33 @@
       }
 
       function wordRow(w, extra = '') {
+        if (isEn()) return wordRowEn(w, extra);
         const say = S.voiceOK
           ? `<button class="say" type="button" data-action="say" data-text="${escapeHtml(w.vocab)}" aria-label="Hear ${escapeHtml(w.vocab)}">🔊</button>` : '';
         return `<li class="wrow">
           <span class="wrow__hz" lang="zh">${escapeHtml(w.vocab)}</span>
           <span class="wrow__py">${pinyinHtml(w.pinyin)}</span>
+          <span class="wrow__mean" title="${escapeHtml(w.meaning)}">${escapeHtml(w.meaning)}</span>
+          <span class="wrow__end">${extra}${say}</span>
+        </li>`;
+      }
+
+      function wordRowEn(w, extra) {
+        const text = w.gram ? completeSentence(w.gram) : w.vocab;
+        const say = S.voiceOK
+          ? `<button class="say" type="button" data-action="say" data-lang="en" data-text="${escapeHtml(text)}" aria-label="Hear ${escapeHtml(text)}">🔊</button>` : '';
+        if (w.gram) {
+          const g = w.gram;
+          const sentence = escapeHtml(g.prompt).replace('___', `<b>${escapeHtml(g.options[0])}</b>`);
+          return `<li class="wrow wrow--gap">
+            <span class="wrow__sent">${sentence}</span>
+            <span class="wrow__end">${extra}${say}</span>
+            <span class="wrow__why"><span class="wrow__skill">${escapeHtml(g.skill)}</span>${escapeHtml(g.why)}</span>
+          </li>`;
+        }
+        return `<li class="wrow">
+          <span class="wrow__hz" lang="en">${escapeHtml(w.vocab)}</span>
+          <span class="wrow__py">${escapeHtml(w.pos || '')}</span>
           <span class="wrow__mean" title="${escapeHtml(w.meaning)}">${escapeHtml(w.meaning)}</span>
           <span class="wrow__end">${extra}${say}</span>
         </li>`;
@@ -1962,8 +2295,8 @@
           return `<li class="upg" data-upg="${u.id}">
             <span class="upg__icon" aria-hidden="true">${u.icon}</span>
             <span>
-              <span class="upg__name">${u.name}<small lang="zh">${u.zh}</small><span class="pips" aria-label="Level ${tier} of ${u.prices.length}">${pips}</span></span>
-              <span class="upg__desc">${maxed ? 'Fully upgraded.' : u.desc(tier)}</span>
+              <span class="upg__name">${u.name}${isEn() ? '' : `<small lang="zh">${u.zh}</small>`}<span class="pips" aria-label="Level ${tier} of ${u.prices.length}">${pips}</span></span>
+              <span class="upg__desc">${maxed ? 'Fully upgraded.' : (isEn() && u.descEn ? u.descEn : u.desc)(tier)}</span>
             </span>
             ${maxed ? '<span class="badge">MAX</span>'
               : `<button class="btn ${run.coins >= price ? 'nm-btn' : 'btn--ghost'}" type="button" data-action="buy" data-id="${u.id}" ${run.coins >= price ? '' : 'disabled'} aria-label="Buy ${u.name} for ${price} coins"><span class="coin-icon" aria-hidden="true"></span>${price}</button>`}
@@ -1972,14 +2305,14 @@
 
         return `
           <span class="kicker">🌙 Evening · Day ${run.day} closed</span>
-          <h2 id="overlay-title">Evening Shop <span lang="zh">晚市</span></h2>
+          <h2 id="overlay-title">Evening Shop${isEn() ? '' : ' <span lang="zh">晚市</span>'}</h2>
           <div class="sum-grid">
             <div class="sum"><b>${d.served}/${d.quota}</b><span>Served</span></div>
             <div class="sum"><b>${d.lost}</b><span>Walked out</span></div>
             <div class="sum"><b>×${d.bestCombo}</b><span>Best streak</span></div>
             <div class="sum"><b>${d.coins}</b><span>Coins today</span></div>
           </div>
-          <h3>Words to review</h3>
+          <h3>${S.grammar.length ? 'Words and sentences to review' : 'Words to review'}</h3>
           ${wrong.length ? `<ul class="wlist">${wrong.map(w => wordRow(w)).join('')}</ul><p style="margin-top:8px">These come back tomorrow so you can nail them.</p>`
             : '<p class="empty-note">Perfect service — not a single mix-up today! 🎉</p>'}
           <h3>Upgrades <span class="wallet"><span class="coin-icon" aria-hidden="true"></span>${run.coins}</span></h3>
@@ -2034,7 +2367,7 @@
 
         showOverlay(`
           <span class="kicker">${legend ? `All ${TOTAL_DAYS} nights complete` : `Day ${run.day} · reputation ran out`}</span>
-          <span class="big-zh" lang="zh">${legend ? '夜市传奇' : '收摊了'}</span>
+          ${isEn() ? `<span class="big-zh">${legend ? 'Legend' : 'Closing time'}</span>` : `<span class="big-zh" lang="zh">${legend ? '夜市传奇' : '收摊了'}</span>`}
           <h2 id="overlay-title">${legend ? 'Market Legend!' : 'Stall Closed'}</h2>
           <p>${legend ? 'Lanterns glow in your honour — the whole market knows your stall.' : 'Every great chef burns a few dumplings. Tomorrow is a new night!'}</p>
           ${newBest ? '<span class="badge new-best">🏆 New best on this curriculum!</span>' : ''}
@@ -2047,7 +2380,7 @@
           <h3>Practice these</h3>
           ${practice.length ? `<ul class="wlist">${practice.map(e => wordRow(e.w)).join('')}</ul>`
             : '<p class="empty-note">Flawless — nothing to practise!</p>'}
-          <h3>Every word you served (${entries.length})</h3>
+          <h3>${S.grammar.length ? 'Every order you served' : 'Every word you served'} (${entries.length})</h3>
           ${entries.length ? `<ul class="wlist wlist--scroll">${entries.map(e => wordRow(e.w, marks(e))).join('')}</ul>` : '<p>No orders served this run.</p>'}
           <div class="card-actions">
             <button class="btn nm-btn btn--block" type="button" data-action="again" data-autofocus>Play again</button>
@@ -2079,7 +2412,7 @@
         'next-day': () => { hideOverlay(); nextDay(); },
         again: () => { quitToSetup(); startRun(); },
         buy: b => buy(b.dataset.id),
-        say: b => speakChinese(b.dataset.text),
+        say: b => (b.dataset.lang === 'en' ? speakEnglish : speakChinese)(b.dataset.text),
       };
       dom.overlay.addEventListener('click', e => {
         const b = e.target.closest('[data-action]');
@@ -2127,7 +2460,7 @@
           const w = S.day.slots[press.idx].word;
           const g = document.createElement('div');
           g.className = 'drag-ghost';
-          g.innerHTML = `<span aria-hidden="true">${foodFor(w.vocab)}</span><span lang="zh">${escapeHtml(w.vocab)}</span>`;
+          g.innerHTML = `<span aria-hidden="true">${foodFor(w.vocab)}</span><span lang="${isEn() ? 'en' : 'zh'}">${escapeHtml(w.vocab)}</span>`;
           document.body.appendChild(g);
           press.ghost = g;
           S.day.cards[press.idx].classList.add('is-dragging');
@@ -2182,7 +2515,8 @@
         const bubble = e.target.closest('.bubble');
         if (!bubble) return;
         const c = S.day && S.day.seats[Number(bubble.closest('.seat').dataset.seat)];
-        const text = c && c.orders.filter(o => !o.done && o.mode === 'meaning').map(o => o.word.meaning).join(' · ');
+        const text = c && c.orders.filter(o => !o.done && (o.mode === 'meaning' || o.mode === 'gap'))
+          .map(o => (o.mode === 'gap' ? o.word.gram.prompt : o.word.meaning)).join(' · ');
         if (!text) return;
         clearTimeout(longPress && longPress.timer);
         longPress = {

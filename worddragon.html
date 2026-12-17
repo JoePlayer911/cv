@@ -13,6 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+  <script src="toeic.js" defer></script>
   <script src="shared.js" defer></script>
   <style>
     /* ==========================================================================
@@ -253,6 +254,51 @@
     .wd-say { grid-area: say; }
     .wd-empty { text-align: center; color: var(--clr-text-muted); padding: 12px; }
 
+    /* ---------- English (TOEIC) mode ---------- */
+    .wd-pos { font-style: italic; font-weight: 500; color: var(--clr-text-muted); font-size: 0.85em; margin-right: 2px; }
+    .wd-progress.is-en { gap: 3px; flex-wrap: wrap; }
+    .wd-progress.is-en .wd-progress__box {
+      width: 1.3rem; height: 1.9rem; border-radius: 6px;
+      font-family: 'Outfit', 'Inter', sans-serif; font-size: clamp(0.95rem, 3.6vw, 1.1rem);
+    }
+    .wd-progress.is-en .wd-progress__box.is-given { border-color: transparent; background: none; color: var(--clr-text-muted); }
+    .wd-progress.is-en .wd-progress__box.is-space { width: 0.55rem; border: none; background: none; }
+    .wd-progress.is-en.is-complete .wd-progress__box.is-given { background: var(--clr-gold); color: #7a1b12; border-color: var(--clr-gold); }
+    .wd-progress.is-en.is-complete .wd-progress__box.is-space { background: none; }
+    .wd-progress.is-options { display: block; min-height: 0; }
+    .wd-prompt__sent { font-family: 'Inter', sans-serif; font-weight: 600; font-size: clamp(0.92rem, 3.6vw, 1.05rem); line-height: 1.4; }
+    .wd-blank { display: inline-block; min-width: 3.2em; height: 1em; vertical-align: -0.15em; border-bottom: 2px solid var(--clr-gold); margin: 0 3px; }
+    .wd-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 6px; margin-top: 2px; text-align: left; }
+    .wd-options.is-long { grid-template-columns: 1fr; }
+    .wd-opt {
+      display: flex; gap: 8px; align-items: baseline; min-width: 0; padding: 3px 8px; border-radius: var(--radius-sm);
+      background: rgba(0 0 0 / 0.2); border: 1px solid rgba(255 255 255 / 0.1); font-size: 0.86rem; line-height: 1.35;
+      transition: opacity var(--transition-fast), border-color var(--transition-fast);
+    }
+    .wd-opt span { min-width: 0; overflow-wrap: anywhere; }
+    .wd-opt b {
+      flex: 0 0 auto; display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%;
+      background: #eef4ff; color: #16204a; font-family: 'Outfit', sans-serif; font-size: 0.78rem;
+    }
+    .wd-opt.is-out { opacity: 0.38; text-decoration: line-through; }
+    .wd-opt.is-done { border-color: var(--clr-gold); background: rgba(245 197 66 / 0.18); }
+    .wd-opt.is-done b { background: var(--clr-gold); }
+    @media (max-width: 520px) {
+      .wd-options { gap: 3px 4px; }
+      .wd-opt { font-size: 0.8rem; padding: 2px 6px; gap: 6px; line-height: 1.3; }
+      .wd-opt b { width: 1.2rem; height: 1.2rem; font-size: 0.72rem; }
+      .wd-prompt__main:has(.wd-prompt__sent) { min-height: 0; padding: 2px 0 4px; }
+    }
+    .wd-banner__word { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: clamp(1.4rem, 6vw, 1.9rem); color: var(--clr-gold); line-height: 1.15; overflow-wrap: anywhere; }
+    .wd-banner__sent { font-size: 0.95rem; line-height: 1.4; }
+    .wd-banner__sent strong { color: var(--clr-gold); }
+    .wd-banner__why { color: var(--clr-text-muted); font-size: 0.82rem; line-height: 1.35; margin-top: 4px; }
+    .wd-scroll__zh.is-en { font-family: 'Outfit', 'Inter', sans-serif; font-size: 1.05rem; overflow-wrap: anywhere; }
+    .wd-scroll__item--g { grid-template-columns: 26px 1fr auto; grid-template-areas: "mark py say" "mark en say"; }
+    .wd-scroll__item--g .wd-scroll__py { font-weight: 500; line-height: 1.4; }
+    .wd-scroll__item--g .wd-scroll__py strong { color: var(--clr-gold); }
+    .wd-skill { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: var(--radius-pill); background: rgba(245 197 66 / 0.14); color: var(--clr-gold); font-size: 0.7rem; font-weight: 700; }
+
     /* ---------- Animations ---------- */
     @keyframes wdPromptIn { from { transform: scale(0.96); box-shadow: 0 0 0 rgba(245 197 66 / 0); } 50% { box-shadow: 0 0 26px rgba(245 197 66 / 0.35); } to { transform: scale(1); } }
     @keyframes wdBannerIn { from { opacity: 0; transform: translate(-50%, 10px) scale(0.9); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
@@ -272,7 +318,7 @@
   <main class="game-wrap wd-wrap">
     <header class="game-header" id="page-header">
       <h1 class="game-header__title">Word Dragon <span class="wd-title-zh" lang="zh">字龙</span></h1>
-      <p class="game-header__subtitle">Steer the dragon, eat the characters in order, spell the word.</p>
+      <p class="game-header__subtitle" id="subtitle">Steer the dragon, eat the characters in order, spell the word.</p>
     </header>
 
     <p class="sr-only" id="live" aria-live="polite"></p>
@@ -281,7 +327,7 @@
     <section class="panel" id="setup-screen" aria-label="Game setup">
       <div class="wd-hero">
         <span class="wd-hero__glyph" lang="zh" aria-hidden="true">龍</span>
-        <p class="wd-hero__text">A prompt appears, glowing character pearls scatter across the night sky. Eat them in the right order to spell the word — decoys bite back.</p>
+        <p class="wd-hero__text" id="hero-text">A prompt appears, glowing character pearls scatter across the night sky. Eat them in the right order to spell the word — decoys bite back.</p>
       </div>
 
       <div class="field-row">
@@ -290,7 +336,17 @@
       </div>
       <p class="wd-status" id="setup-status" role="status">Loading words…</p>
 
-      <fieldset class="wd-field">
+      <fieldset class="wd-field" id="mode-en" hidden>
+        <legend>Prompt</legend>
+        <div class="wd-seg">
+          <label class="wd-seg__opt"><input type="radio" name="modeEn" value="meaning" checked /><span><b>Meaning → spelling</b><small id="mode-en-note">Read the definition, spell the word letter by letter.</small></span></label>
+          <label class="wd-seg__opt" id="listen-opt-en" hidden><input type="radio" name="modeEn" value="listen" /><span><b>Listen → spelling</b><small>Hear the word only, then spell it.</small></span></label>
+          <label class="wd-seg__opt" id="grammar-opt" hidden><input type="radio" name="modeEn" value="grammar" /><span><b>Sentences only</b><small>TOEIC Part 5: eat the option that completes the sentence.</small></span></label>
+        </div>
+        <p class="wd-hint" id="voice-note-en" hidden>Listen mode appears when your device has an English voice.</p>
+      </fieldset>
+
+      <fieldset class="wd-field" id="mode-zh">
         <legend>Prompt</legend>
         <div class="wd-seg">
           <label class="wd-seg__opt"><input type="radio" name="mode" value="meaning" checked /><span><b>Meaning → 汉字</b><small>Read the English, spell it in characters.</small></span></label>
@@ -316,7 +372,7 @@
 
       <details class="wd-how">
         <summary>How to play</summary>
-        <ul>
+        <ul id="how-list">
           <li>Steer with <b>arrow keys / WASD</b>, <b>swipe</b> on the board, or the on-screen pad. <b>Space / P</b> pauses.</li>
           <li>Eat the characters <b>in order</b>. Each one joins your dragon's body.</li>
           <li>A wrong or out-of-order character costs a heart and the dragon coughs up two segments. Walls and your own tail cost a heart too.</li>
@@ -429,6 +485,31 @@
         w: 'up', s: 'down', a: 'left', d: 'right',
       };
       const CJK_FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",sans-serif';
+      // English (TOEIC) mode: letters instead of characters, plus Part 5 sentence rounds.
+      const MODES_EN = ['meaning', 'listen', 'grammar'];
+      const LATIN_FONT = 'Outfit, Inter, sans-serif';
+      const LETTER_RE = /\p{L}/u;
+      const MAX_EN_LETTERS = 24;
+      const MAX_GAPS_EN = 7;
+      const GRAMMAR_CELEBRATE_MS = 3600;
+      const OPTION_LABELS = ['A', 'B', 'C', 'D'];
+      const DECOY_LETTERS = 'abcdefghiklmnoprstuvwy';
+      const CONFUSABLE = {
+        a: 'eiou', e: 'aiy', i: 'eyu', o: 'aue', u: 'oai', y: 'ie', c: 'ksq', k: 'cq', s: 'czx', z: 's', q: 'ck',
+        g: 'jq', j: 'g', b: 'pd', p: 'bq', d: 'bt', t: 'dl', f: 'vp', v: 'fw', w: 'vu', m: 'n', n: 'mr', l: 'rt', r: 'ln', h: 'n', x: 'zs',
+      };
+      const EN_COPY = {
+        subtitle: 'Steer the dragon, eat the letters in order, spell the word.',
+        hero: 'A definition appears, glowing letter pearls scatter across the night sky. Eat them in the right order to spell the word — decoys bite back.',
+        how: [
+          'Steer with <b>arrow keys / WASD</b>, <b>swipe</b> on the board, or the on-screen pad. <b>Space / P</b> pauses.',
+          'Eat the missing letters <b>in order</b>. Each one joins your dragon\'s body.',
+          'On TOEIC levels, some rounds are <b>sentences</b>: eat the pearl (A–D) of the option that completes it, then read why.',
+          'A wrong or out-of-order pearl costs a heart and the dragon coughs up two segments. Walls and your own tail cost a heart too.',
+          'Golden dragon pearls give slow-mo, a reveal (letter order, or 50:50 on a sentence), a magnet or an extra heart.',
+          'Solve rounds with no mistakes in a row to build a <b>streak multiplier</b>.',
+        ],
+      };
       const SETTINGS_KEY = 'wordDragonSettings';
       const MUTE_KEY = 'wordDragonMuted';
       const BEST_PREFIX = 'wordDragonBest:';
@@ -462,6 +543,9 @@
         header: $('page-header'), live: $('live'),
         setup: $('setup-screen'), levelSelect: $('level-select'), setupStatus: $('setup-status'),
         listenOpt: $('listen-opt'), voiceNote: $('voice-note'), voiceRow: $('voice-row'), voiceToggle: $('voice-toggle'),
+        subtitle: $('subtitle'), heroText: $('hero-text'), howList: $('how-list'),
+        modeZh: $('mode-zh'), modeEn: $('mode-en'), modeEnNote: $('mode-en-note'),
+        listenOptEn: $('listen-opt-en'), grammarOpt: $('grammar-opt'), voiceNoteEn: $('voice-note-en'),
         startBtn: $('start-btn'), bestNote: $('best-note'),
         game: $('game-screen'), score: $('hud-score'), hearts: $('hud-hearts'), words: $('hud-words'), streak: $('hud-streak'),
         muteBtn: $('mute-btn'), pauseBtn: $('pause-btn'),
@@ -485,8 +569,18 @@
         mode: MODES.includes(saved.mode) ? saved.mode : 'meaning',
         diff: DIFFICULTY[saved.diff] ? saved.diff : 'classic',
         voice: saved.voice !== false,
+        modeEn: MODES_EN.includes(saved.modeEn) ? saved.modeEn : 'meaning',
       };
-      let voiceAvailable = false;
+      let voiceAvailable = false;     // Mandarin voice
+      let enVoiceAvailable = false;   // English voice
+      const voiceFor = lang => (lang === 'en' ? enVoiceAvailable : voiceAvailable);
+
+      /** The English prompt mode that can actually be played on the loaded level. */
+      function playableModeEn(mode) {
+        if (mode === 'listen' && !enVoiceAvailable) return 'meaning';
+        if (mode === 'grammar' && !vocab.grammar.length) return 'meaning';
+        return mode;
+      }
 
       const bestKey = (levelKey, diff) => `${BEST_PREFIX}${levelKey}:${diff}`;
       function getBest(levelKey, diff) {
@@ -506,9 +600,13 @@
         checkRadio('mode', settings.mode === 'listen' && !voiceAvailable ? 'meaning' : settings.mode);
         checkRadio('diff', settings.diff);
         els.voiceToggle.checked = settings.voice;
+        const en = document.querySelector(`input[name="modeEn"][value="${playableModeEn(settings.modeEn)}"]`);
+        if (en) en.checked = true;
       }
       function readSettingsFromForm() {
-        settings.mode = formValue('mode') || 'meaning';
+        // Only read the prompt picker that is on screen, so each language keeps its own choice.
+        if (!els.modeZh.hidden) settings.mode = formValue('mode') || 'meaning';
+        if (!els.modeEn.hidden) settings.modeEn = formValue('modeEn') || 'meaning';
         settings.diff = formValue('diff') || 'classic';
         settings.voice = els.voiceToggle.checked;
         saveJson(SETTINGS_KEY, settings);
@@ -614,7 +712,7 @@
       /* ======================================================================
          6. Vocabulary: loading, filtering, decoy index
          ====================================================================== */
-      let vocab = { key: null, pool: [], index: null, error: null, fallback: false };
+      let vocab = { key: null, lang: 'zh', pool: [], index: null, grammar: [], error: null, fallback: false };
       let vocabToken = 0;
 
       function setStatus(text, kind) {
@@ -634,6 +732,23 @@
           pool.push({
             vocab: w.vocab, pinyin, meaning: String(w.meaning || '').trim(), chars,
             aligned: pinyin ? alignPinyin(w.vocab, pinyin) : null,
+          });
+        }
+        return pool;
+      }
+
+      /** English words: the pearls are letters (lower-cased); spaces and hyphens are never eaten. */
+      function buildPoolEn(words) {
+        const seen = new Set();
+        const pool = [];
+        for (const w of words || []) {
+          if (!w || !w.vocab || seen.has(w.vocab)) continue;
+          const letters = [...w.vocab].filter(ch => LETTER_RE.test(ch));
+          if (!letters.length || letters.length > MAX_EN_LETTERS) continue;
+          seen.add(w.vocab);
+          pool.push({
+            vocab: w.vocab, pinyin: '', pos: String(w.pos || '').trim(), meaning: String(w.meaning || '').trim(),
+            chars: letters.map(ch => ch.toLowerCase()), aligned: null, lang: 'en',
           });
         }
         return pool;
@@ -661,22 +776,73 @@
         els.startBtn.disabled = true;
         els.startBtn.textContent = 'Loading…';
         setStatus(`Loading “${getLevelLabel(key)}”…`);
+        const lang = levelLang(key);
+        applyLangUi(lang, key);
         const res = await loadVocabulary(key);
         if (token !== vocabToken) return;
-        const pool = buildPool(res.words);
-        vocab = { key, pool, index: buildCharIndex(pool), error: res.error, fallback: res.fallback };
+        if (lang === 'en') {
+          const pool = buildPoolEn(res.words);
+          const grammar = toeicGrammarItems(key).map(g => ({ vocab: `§${g.id}`, g }));
+          vocab = { key, lang, pool, index: null, grammar, error: res.error, fallback: res.fallback };
+        } else {
+          const pool = buildPool(res.words);
+          vocab = { key, lang, pool, index: buildCharIndex(pool), grammar: [], error: res.error, fallback: res.fallback };
+        }
+        const { pool } = vocab;
+        applySettingsToForm();
         els.startBtn.textContent = 'Start flying 🐉';
         if (!pool.length) {
-          setStatus('No playable words found — each word needs 1–6 Chinese characters in column A.', 'error');
+          setStatus(lang === 'en'
+            ? 'No playable words found — put an English word in column A and its meaning in column C.'
+            : 'No playable words found — each word needs 1–6 Chinese characters in column A.', 'error');
           return;
         }
+        const extra = vocab.grammar.length ? ` and ${vocab.grammar.length} TOEIC sentences` : '';
         if (res.fallback) {
           setStatus(`Couldn't load “${getLevelLabel(key)}”: ${res.error} — you can still play with the built-in ${pool.length}-word sample.`, 'warn');
         } else {
-          setStatus(`${pool.length} words ready from “${getLevelLabel(key)}”.`, 'ok');
+          setStatus(`${pool.length} words${extra} ready from “${getLevelLabel(key)}”.`, 'ok');
         }
         els.startBtn.disabled = false;
         updateBestNote();
+      }
+
+      /** Swap the setup screen's copy and prompt picker between Mandarin and English. */
+      const ZH_COPY = { subtitle: els.subtitle.textContent, hero: els.heroText.textContent, how: els.howList.innerHTML };
+      function applyLangUi(lang, key) {
+        const en = lang === 'en';
+        const grammarCount = en ? toeicGrammarItems(key).length : 0;
+        els.modeZh.hidden = en;
+        els.modeEn.hidden = !en;
+        els.grammarOpt.hidden = !grammarCount;
+        els.modeEnNote.textContent = grammarCount
+          ? 'Read the definition, spell the word. Every few rounds, a TOEIC sentence to complete.'
+          : 'Read the definition, spell the word letter by letter.';
+        els.subtitle.textContent = en ? EN_COPY.subtitle : ZH_COPY.subtitle;
+        els.heroText.textContent = en ? EN_COPY.hero : ZH_COPY.hero;
+        els.howList.innerHTML = en ? EN_COPY.how.map(li => `<li>${li}</li>`).join('') : ZH_COPY.how;
+        refreshVoiceUi(lang);
+      }
+
+      function refreshVoiceUi(lang) {
+        els.listenOptEn.hidden = !enVoiceAvailable;
+        els.voiceNoteEn.hidden = enVoiceAvailable;
+        els.voiceRow.hidden = !voiceFor(lang);
+      }
+
+      /** Resolves true when an English voice is available (local twin of shared.js's hasChineseVoice). */
+      function hasEnglishVoice(timeoutMs = 1500) {
+        if (typeof speechSynthesis === 'undefined') return Promise.resolve(false);
+        if (findEnglishVoice()) return Promise.resolve(true);
+        return new Promise(resolve => {
+          const start = Date.now();
+          const poll = setInterval(() => {
+            if (findEnglishVoice() || Date.now() - start > timeoutMs) {
+              clearInterval(poll);
+              resolve(!!findEnglishVoice());
+            }
+          }, 150);
+        });
       }
 
       function updateBestNote() {
@@ -710,10 +876,13 @@
         showScreen('game');
         window.scrollTo(0, 0);
         const { cols, rows } = chooseGrid();
+        const lang = vocab.lang;
         G = {
           levelKey: vocab.key, pool: vocab.pool, index: vocab.index,
-          mode: settings.mode === 'listen' && !voiceAvailable ? 'meaning' : settings.mode,
-          diff: settings.diff, cfg, voice: voiceAvailable && settings.voice,
+          lang, grammar: vocab.grammar, grammarQueue: [], sinceGrammar: 0, lastGrammar: null, promptH: 0,
+          mode: lang === 'en' ? playableModeEn(settings.modeEn)
+            : settings.mode === 'listen' && !voiceAvailable ? 'meaning' : settings.mode,
+          diff: settings.diff, cfg, voice: voiceFor(lang) && settings.voice,
           cols, rows,
           segs: [], dir: DIRS.up, queue: [],
           pearls: [], orb: null, particles: [], floaters: [],
@@ -732,6 +901,7 @@
         els.pauseOverlay.hidden = true;
         els.banner.hidden = true;
         els.powerToast.hidden = true;
+        els.progress.setAttribute('aria-label', lang === 'en' ? 'Letters spelled so far' : 'Characters spelled so far');
         layout();
         layoutDragon();
         startWord(true);
@@ -1013,6 +1183,8 @@
          10. Words & decoys
          ====================================================================== */
       function nextWord() {
+        if (wantGrammarRound()) return nextGrammar();
+        if (G.lang === 'en') G.sinceGrammar++;
         let w = null;
         for (let tries = 0; tries < 3; tries++) {
           if (!G.wordQueue.length) G.wordQueue = pickStudyWords(G.pool, Math.min(30, G.pool.length), G.levelKey);
@@ -1021,6 +1193,67 @@
         }
         G.lastWord = w;
         return w;
+      }
+
+      /** TOEIC levels: "Sentences only" is all grammar; Meaning mode mixes one in every few words. */
+      function wantGrammarRound() {
+        if (G.lang !== 'en' || !G.grammar.length) return false;
+        if (G.mode === 'grammar') return true;
+        if (G.mode !== 'meaning' || !G.sinceGrammar) return false;
+        return G.sinceGrammar >= 3 || Math.random() < 0.3;
+      }
+
+      function nextGrammar() {
+        G.sinceGrammar = 0;
+        let item = null;
+        for (let tries = 0; tries < 3; tries++) {
+          if (!G.grammarQueue.length) G.grammarQueue = pickStudyWords(G.grammar, Math.min(20, G.grammar.length), G.levelKey);
+          item = G.grammarQueue.shift();
+          if (item !== G.lastGrammar || G.grammar.length === 1) break;
+        }
+        G.lastGrammar = item;
+        return item;
+      }
+
+      /**
+       * Turn a picked item into this round's target. Mandarin words are used as-is.
+       * English words become letter slots: short words are spelled in full, longer
+       * ones show some letters and hide up to MAX_GAPS_EN, which are eaten in order.
+       * Sentence items become four labelled option pearls (A–D).
+       */
+      function makeRound(item) {
+        if (item.g) {
+          const g = item.g;
+          const options = shuffleArray(g.options);
+          const answer = options.indexOf(g.options[0]);
+          return {
+            kind: 'g', vocab: item.vocab, g, options, answer, labels: OPTION_LABELS.slice(0, options.length),
+            chars: [OPTION_LABELS[answer]], out: new Set(), pinyin: '', meaning: '', lang: 'en',
+          };
+        }
+        if (G.lang !== 'en') return item;
+        const glyphs = [...item.vocab];
+        const letterIdx = glyphs.map((ch, i) => (LETTER_RE.test(ch) ? i : -1)).filter(i => i >= 0);
+        const n = letterIdx.length;
+        const gapCount = n <= MAX_GAPS_EN ? n : clamp(Math.ceil(n * 0.55), 5, MAX_GAPS_EN);
+        const hidden = new Set(shuffleArray(letterIdx).slice(0, gapCount));
+        let gap = 0;
+        const slots = glyphs.map((ch, i) => ({ ch, letter: LETTER_RE.test(ch), gap: hidden.has(i) ? gap++ : -1 }));
+        return { ...item, kind: 'word', slots, chars: slots.filter(s => s.gap >= 0).map(s => s.ch.toLowerCase()) };
+      }
+
+      /** English decoys: look-alike / sound-alike letters of the targets first, then common letters. */
+      function pickDecoysEn(w, n) {
+        const banned = new Set(w.chars);
+        const out = [];
+        const take = c => {
+          if (out.length < n && c && !banned.has(c)) { banned.add(c); out.push(c); }
+        };
+        const related = w.chars.flatMap(c => [...(CONFUSABLE[c] || '')]);
+        const half = Math.ceil(n * 0.6);
+        shuffleArray(related).forEach(c => { if (out.length < half) take(c); });
+        for (let k = 0; k < 80 && out.length < n; k++) take(DECOY_LETTERS[Math.floor(Math.random() * DECOY_LETTERS.length)]);
+        return out;
       }
 
       /** Decoys: chars from words sharing a character with the target, then same-length words, then anything. */
@@ -1049,6 +1282,16 @@
       function spawnPearls() {
         const w = G.word.w;
         G.pearls = [];
+        if (w.kind === 'g') {
+          w.labels.forEach((label, i) => addPearl(label, null, i === w.answer));
+          return;
+        }
+        if (G.lang === 'en') {
+          // The "reveal" label on an English letter is its place in the spelling order.
+          w.chars.forEach((ch, i) => addPearl(ch, { syl: String(i + 1), tone: 0 }, true));
+          pickDecoysEn(w, G.cfg.decoys).forEach(ch => addPearl(ch, null, false));
+          return;
+        }
         w.chars.forEach((ch, i) => addPearl(ch, w.aligned ? w.aligned[i] : (G.index.syl.get(ch) || null), true));
         pickDecoys(w, G.cfg.decoys).forEach(ch => addPearl(ch, G.index.syl.get(ch) || null, false));
       }
@@ -1075,7 +1318,7 @@
          ====================================================================== */
       function startWord(first) {
         els.banner.hidden = true;
-        const w = nextWord();
+        const w = makeRound(nextWord());
         const entry = { w, status: 'missed' };
         G.seen.push(entry);
         const delay = first ? FIRST_COUNTDOWN : 700;
@@ -1087,8 +1330,40 @@
         G.phase = 'ready';
         G.phaseUntil = G.time + delay;
         G.readyLabel = first ? 'count' : null;
+        if (G.lang === 'en') {
+          fitPromptChange();
+          if (w.kind === 'g') {
+            announce(`New sentence: ${w.g.prompt.replace('___', 'blank')} ${w.options.map((o, i) => `${w.labels[i]}: ${o}.`).join(' ')}`);
+          } else {
+            if (G.mode === 'listen') speakEnglish(w.vocab);
+            announce(G.mode === 'listen' ? 'New word — listen and spell it.' : `New word: ${promptText(w)}. ${w.chars.length} letters to find.`);
+          }
+          return;
+        }
         if (G.mode === 'listen') speakChinese(w.vocab);
         announce(G.mode === 'listen' ? 'New word — listen and spell it.' : `New word: ${promptText(w)}. ${w.chars.length} characters.`);
+      }
+
+      /** English prompts vary in height (a word vs. a sentence with options): refit the board when they do. */
+      function fitPromptChange() {
+        const h = els.prompt.offsetHeight;
+        if (h === G.promptH) return;
+        G.promptH = h;
+        layout();
+      }
+
+      /** The sentence with its blank filled (or the correct sentence for "Which sentence is correct?"). */
+      function filledSentence(w, html) {
+        const answer = w.options[w.answer];
+        if (w.g.skill === 'Sentence') return html ? `<strong>${escapeHtml(answer)}</strong>` : answer;
+        const [a, b = ''] = w.g.prompt.split('___');
+        return html ? `${escapeHtml(a)}<strong>${escapeHtml(answer)}</strong>${escapeHtml(b)}` : `${a}${answer}${b}`;
+      }
+
+      /** Speak a round's word (or completed sentence) in its own language. */
+      function sayRound(w, lang) {
+        if (w.kind === 'g') return speakEnglish(filledSentence(w, false));
+        return lang === 'en' ? speakEnglish(w.vocab) : speakChinese(w.vocab);
       }
 
       function eatCorrect(pearl) {
@@ -1112,19 +1387,22 @@
         burst(pearl.x + 0.5, pearl.y + 0.5, '#ff6b6b', 12, 3);
         if (pearl.target) relocatePearl(pearl);
         else G.pearls.splice(G.pearls.indexOf(pearl), 1);
+        if (word.w.kind === 'g') { word.w.out.add(pearl.char); renderProgress(); }
         coughSegments(2);
         const hint = nextTargetPearl();
         if (hint) hint.hintUntil = G.time + 2400;
         Sfx.cough();
         shake(0.14);
         renderHud();
-        announce(`Wrong character ${pearl.char}. Next is the one that glows. ${G.hearts} hearts left.`);
+        const what = G.lang !== 'en' ? 'character' : word.w.kind === 'g' ? 'answer' : 'letter';
+        announce(`Wrong ${what} ${pearl.char}. Next is the one that glows. ${G.hearts} hearts left.`);
         if (G.hearts <= 0) gameOver();
       }
 
       function completeWord() {
         const word = G.word;
-        const len = word.w.chars.length;
+        const isSentence = word.w.kind === 'g';
+        const len = isSentence ? 3 : word.w.chars.length; // a sentence scores like a 3-pearl word
         const perfect = !word.mistakes && !word.crashed;
         if (!word.mistakes) recordAnswer(G.levelKey, word.w.vocab, true);
         word.entry.status = word.mistakes ? 'slip' : 'perfect';
@@ -1138,8 +1416,9 @@
         for (let i = 1; i <= len && i < G.segs.length; i++) G.segs[i].flashUntil = G.time + 1300;
         G.roarUntil = G.time + 700;
         Sfx.roar();
-        if (G.voice) speakChinese(word.w.vocab);
+        if (G.voice) sayRound(word.w, G.lang);
         showBanner(word.w, points, mult);
+        if (isSentence) renderProgress();
         els.progress.classList.add('is-complete');
         G.pearls.forEach(p => burst(p.x + 0.5, p.y + 0.5, 'rgba(190,210,255,0.9)', 5, 2));
         G.pearls = [];
@@ -1148,9 +1427,11 @@
         burst(h.x + 0.5, h.y + 0.5, '#f5c542', 26, 5);
         floater(`+${points}`, h.x + 0.5, h.y - 0.3, '#f5c542', 0.7);
         G.phase = 'celebrate';
-        G.phaseUntil = G.time + CELEBRATE_MS;
+        G.phaseUntil = G.time + (isSentence ? GRAMMAR_CELEBRATE_MS : CELEBRATE_MS);
         renderHud();
-        announce(`Spelled ${word.w.vocab}, ${word.w.pinyin}, ${word.w.meaning}. Plus ${points} points.`);
+        if (isSentence) announce(`Correct: ${word.w.options[word.w.answer]}. ${word.w.g.why} Plus ${points} points.`);
+        else if (G.lang === 'en') announce(`Spelled ${word.w.vocab}: ${word.w.meaning}. Plus ${points} points.`);
+        else announce(`Spelled ${word.w.vocab}, ${word.w.pinyin}, ${word.w.meaning}. Plus ${points} points.`);
       }
 
       /** Throw tail segments off (never the head or the current word's characters). */
@@ -1209,14 +1490,27 @@
         const type = G.hearts <= 1 && options.includes('heart') && Math.random() < 0.5
           ? 'heart' : options[Math.floor(Math.random() * options.length)];
         if (type === 'slow') G.slowUntil = G.time + SLOW_MS;
-        else if (type === 'reveal') G.word.reveal = true;
+        else if (type === 'reveal') { G.word.reveal = true; if (G.word.w.kind === 'g') fiftyFifty(); }
         else if (type === 'magnet') G.word.magnet = true;
         else if (type === 'heart') G.hearts = Math.min(MAX_HEARTS, G.hearts + 1);
         Sfx.power();
         burst(orb.x + 0.5, orb.y + 0.5, '#ffd24a', 22, 4.5);
-        showPowerToast(POWERS[type]);
+        const power = { ...POWERS[type] };
+        if (type === 'reveal' && G.lang === 'en') power.label = G.word.w.kind === 'g' ? '50:50!' : 'Letter order revealed!';
+        showPowerToast(power);
         renderHud();
-        announce(`Dragon pearl: ${POWERS[type].label}`);
+        announce(`Dragon pearl: ${power.label}`);
+      }
+
+      /** Reveal on a sentence round: two wrong options vanish. */
+      function fiftyFifty() {
+        const w = G.word.w;
+        shuffleArray(G.pearls.filter(p => !p.target)).slice(0, 2).forEach(p => {
+          burst(p.x + 0.5, p.y + 0.5, 'rgba(190,210,255,0.9)', 8, 2.5);
+          G.pearls.splice(G.pearls.indexOf(p), 1);
+          w.out.add(p.char);
+        });
+        renderProgress();
       }
 
       /** Magnet: the next needed pearl drifts one cell toward the head. */
@@ -1270,7 +1564,7 @@
         for (let i = 1; i < blocking; i++) {
           if (G.segs[i].x === nx && G.segs[i].y === ny) { crash('self'); return; }
         }
-        moveDragon(nx, ny, grow ? { char: pearl.char, at: 1 + G.word.progress } : null);
+        moveDragon(nx, ny, grow ? { char: G.word.w.kind === 'g' ? null : pearl.char, at: 1 + G.word.progress } : null);
         if (pearl) {
           if (grow) eatCorrect(pearl); else eatWrong(pearl);
         }
@@ -1353,6 +1647,8 @@
         return clamp(G.acc / G.stepMs, 0, 1);
       }
 
+      const glyphFont = () => (G && G.lang === 'en' ? LATIN_FONT : CJK_FONT);
+
       function segPoint(s, t) {
         const c = view.cell;
         let px = s.px;
@@ -1434,7 +1730,7 @@
           }
           ctx.drawImage(sprites.pearl, cx - (S * sc) / 2, cy - (S * sc) / 2, S * sc, S * sc);
           ctx.fillStyle = '#16204a';
-          ctx.font = `700 ${Math.round(c * 0.54 * sc)}px ${CJK_FONT}`;
+          ctx.font = `700 ${Math.round(c * 0.54 * sc)}px ${glyphFont()}`;
           ctx.fillText(p.char, cx, cy + c * 0.03);
           if (G.word && G.word.reveal && p.syl) drawSyllable(p.syl, cx, cy);
         }
@@ -1540,7 +1836,7 @@
           ctx.lineWidth = Math.max(1.5, c * 0.06);
           ctx.stroke();
           ctx.fillStyle = flash ? '#7a1b12' : '#ffe7a3';
-          ctx.font = `700 ${Math.round(r * 1.2)}px ${CJK_FONT}`;
+          ctx.font = `700 ${Math.round(r * 1.2)}px ${glyphFont()}`;
           ctx.fillText(s.char, p.x, p.y + c * 0.03);
         }
 
@@ -1743,7 +2039,7 @@
             ctx.beginPath(); ctx.arc(0, 0, p.r * c, 0, TAU); ctx.fill(); ctx.stroke();
             if (p.char) {
               ctx.fillStyle = '#ffe7a3';
-              ctx.font = `700 ${Math.round(c * 0.5)}px ${CJK_FONT}`;
+              ctx.font = `700 ${Math.round(c * 0.5)}px ${glyphFont()}`;
               ctx.fillText(p.char, 0, c * 0.03);
             }
             ctx.restore();
@@ -1942,7 +2238,7 @@
       els.promptMain.addEventListener('click', e => {
         const b = e.target.closest('.wd-listen');
         if (!b || !G) return;
-        speakChinese(G.word.w.vocab);
+        sayRound(G.word.w, G.lang);
         b.blur();
       });
 
@@ -1990,7 +2286,24 @@
         const w = G.word.w;
         const mode = effectiveMode(w);
         const count = `${w.chars.length} character${w.chars.length > 1 ? 's' : ''}`;
-        if (mode === 'listen') {
+        if (w.kind === 'g') {
+          const isPick = w.g.skill === 'Sentence';
+          els.promptLabel.textContent = isPick ? 'Choose the correct sentence' : `Complete the sentence · ${w.g.skill}`;
+          els.promptMain.innerHTML = isPick
+            ? `<span class="wd-prompt__sent">${escapeHtml(w.g.prompt)}</span>`
+            : `<span class="wd-prompt__sent">${escapeHtml(w.g.prompt).split('___').join('<span class="wd-blank" aria-label="blank"></span>')}</span>`;
+        } else if (G.lang === 'en') {
+          const letters = w.slots.filter(s => s.letter).length;
+          const size = `${letters} letters${w.chars.length < letters ? ` · ${w.chars.length} missing` : ''}`;
+          if (mode === 'listen') {
+            els.promptLabel.textContent = `Listen & spell · ${size}`;
+            els.promptMain.innerHTML = '<button class="wd-listen" type="button">🔊 Hear it again</button>';
+          } else {
+            els.promptLabel.textContent = `Spell the word for · ${size}`;
+            const pos = w.pos ? `<i class="wd-pos">${escapeHtml(w.pos)}</i> ` : '';
+            els.promptMain.innerHTML = `<span class="wd-prompt__en" title="${escapeHtml(w.meaning)}">${pos}${escapeHtml(w.meaning)}</span>`;
+          }
+        } else if (mode === 'listen') {
           els.promptLabel.textContent = `Listen & spell · ${count}`;
           els.promptMain.innerHTML = '<button class="wd-listen" type="button">🔊 Hear it again</button>';
         } else if (mode === 'pinyin') {
@@ -2007,7 +2320,28 @@
 
       function renderProgress() {
         const { w, progress } = G.word;
-        els.progress.classList.remove('is-complete');
+        if (w.kind === 'g') {
+          const done = progress >= w.chars.length;
+          const long = w.options.some(o => o.length > 24);
+          els.progress.className = 'wd-progress is-options';
+          els.progress.innerHTML = `<div class="wd-options${long ? ' is-long' : ''}">${w.options.map((o, i) => {
+            const label = w.labels[i];
+            const cls = done && i === w.answer ? ' is-done' : w.out.has(label) ? ' is-out' : '';
+            return `<span class="wd-opt${cls}"><b>${label}</b><span>${escapeHtml(o)}</span></span>`;
+          }).join('')}</div>`;
+          return;
+        }
+        if (G.lang === 'en') {
+          els.progress.className = 'wd-progress is-en';
+          els.progress.innerHTML = w.slots.map(s => {
+            if (!s.letter) return `<span class="wd-progress__box is-space">${s.ch === ' ' ? '' : escapeHtml(s.ch)}</span>`;
+            if (s.gap < 0) return `<span class="wd-progress__box is-given">${escapeHtml(s.ch)}</span>`;
+            const cls = s.gap < progress ? 'is-done' : s.gap === progress ? 'is-next' : '';
+            return `<span class="wd-progress__box ${cls}">${s.gap < progress ? escapeHtml(s.ch) : ''}</span>`;
+          }).join('');
+          return;
+        }
+        els.progress.className = 'wd-progress';
         els.progress.innerHTML = w.chars.map((ch, i) => {
           const cls = i < progress ? 'is-done' : i === progress ? 'is-next' : '';
           return `<span class="wd-progress__box ${cls}" lang="zh">${i < progress ? escapeHtml(ch) : ''}</span>`;
@@ -2027,11 +2361,21 @@
       }
 
       function showBanner(w, points, mult) {
-        els.banner.innerHTML =
-          `<div class="wd-banner__zh" lang="zh">${escapeHtml(w.vocab)}</div>` +
-          (w.pinyin ? `<div class="wd-banner__py">${pinyinHtml(w.pinyin)}</div>` : '') +
-          (w.meaning ? `<div class="wd-banner__en">${escapeHtml(w.meaning)}</div>` : '') +
-          `<div class="wd-banner__pts">+${points}${mult > 1 ? `<span>×${mult} streak</span>` : ''}</div>`;
+        const pts = `<div class="wd-banner__pts">+${points}${mult > 1 ? `<span>×${mult} streak</span>` : ''}</div>`;
+        if (w.kind === 'g') {
+          els.banner.innerHTML =
+            `<div class="wd-banner__sent">${filledSentence(w, true)}</div>` +
+            (w.g.why ? `<div class="wd-banner__why">${escapeHtml(w.g.why)}</div>` : '') + pts;
+        } else if (G.lang === 'en') {
+          els.banner.innerHTML =
+            `<div class="wd-banner__word">${escapeHtml(w.vocab)}</div>` +
+            (w.meaning ? `<div class="wd-banner__en">${w.pos ? `<i class="wd-pos">${escapeHtml(w.pos)}</i> ` : ''}${escapeHtml(w.meaning)}</div>` : '') + pts;
+        } else {
+          els.banner.innerHTML =
+            `<div class="wd-banner__zh" lang="zh">${escapeHtml(w.vocab)}</div>` +
+            (w.pinyin ? `<div class="wd-banner__py">${pinyinHtml(w.pinyin)}</div>` : '') +
+            (w.meaning ? `<div class="wd-banner__en">${escapeHtml(w.meaning)}</div>` : '') + pts;
+        }
         els.banner.classList.toggle('is-low', G.segs[0].y < G.rows / 2);
         els.banner.hidden = false;
       }
@@ -2068,9 +2412,27 @@
         els.overBest.textContent = Math.max(prevBest, run.score);
         els.overWords.textContent = run.spelled;
         els.overStreak.textContent = run.bestStreak;
+        const canSay = voiceFor(run.lang);
         els.scrollList.innerHTML = run.seen.length ? run.seen.map((e, i) => {
           const perfect = e.status === 'perfect';
           const note = e.status === 'slip' ? 'spelled after a slip' : e.status === 'missed' ? 'not finished' : '';
+          const mark = `<span class="wd-scroll__mark" aria-label="${perfect ? 'Correct' : 'Missed'}">${perfect ? '✓' : '✗'}</span>`;
+          const noteHtml = note ? `<span class="wd-scroll__note">${note.replace('spelled', 'solved')}</span>` : '';
+          if (e.w.kind === 'g') {
+            return `<li class="wd-scroll__item wd-scroll__item--g${perfect ? ' is-perfect' : ''}">${mark}
+              <span class="wd-scroll__py"><span class="wd-skill">${escapeHtml(e.w.g.skill)}</span>${filledSentence(e.w, true)}${noteHtml}</span>
+              <span class="wd-scroll__en">${escapeHtml(e.w.g.why)}</span>
+              ${canSay ? `<button class="btn btn--ghost btn--sm wd-say" type="button" data-i="${i}" aria-label="Hear the sentence">🔊</button>` : ''}
+            </li>`;
+          }
+          if (run.lang === 'en') {
+            return `<li class="wd-scroll__item${perfect ? ' is-perfect' : ''}">${mark}
+              <span class="wd-scroll__zh is-en">${escapeHtml(e.w.vocab)}</span>
+              <span class="wd-scroll__py">${e.w.pos ? `<i class="wd-pos">${escapeHtml(e.w.pos)}</i>` : ''}${note ? `<span class="wd-scroll__note">${note}</span>` : ''}</span>
+              <span class="wd-scroll__en">${escapeHtml(e.w.meaning)}</span>
+              ${canSay ? `<button class="btn btn--ghost btn--sm wd-say" type="button" data-i="${i}" aria-label="Hear ${escapeHtml(e.w.vocab)}">🔊</button>` : ''}
+            </li>`;
+          }
           return `<li class="wd-scroll__item${perfect ? ' is-perfect' : ''}">
             <span class="wd-scroll__mark" aria-label="${perfect ? 'Correct' : 'Missed'}">${perfect ? '✓' : '✗'}</span>
             <span class="wd-scroll__zh" lang="zh">${escapeHtml(e.w.vocab)}</span>
@@ -2087,7 +2449,7 @@
 
       els.scrollList.addEventListener('click', e => {
         const b = e.target.closest('.wd-say');
-        if (b && lastRun) speakChinese(lastRun.seen[Number(b.dataset.i)].w.vocab);
+        if (b && lastRun) sayRound(lastRun.seen[Number(b.dataset.i)].w, lastRun.lang);
       });
       els.againBtn.addEventListener('click', startGame);
       els.settingsBtn.addEventListener('click', () => {
@@ -2100,20 +2462,25 @@
       /* ======================================================================
          19. Setup wiring & boot
          ====================================================================== */
-      populateLevelSelect(els.levelSelect);
+      populateLevelSelect(els.levelSelect, { langs: ['zh', 'en'] });
       els.levelSelect.addEventListener('change', () => prepareVocab(els.levelSelect.value));
-      document.querySelectorAll('input[name="mode"], input[name="diff"]').forEach(r =>
+      document.querySelectorAll('input[name="mode"], input[name="modeEn"], input[name="diff"]').forEach(r =>
         r.addEventListener('change', () => { readSettingsFromForm(); updateBestNote(); }));
       els.voiceToggle.addEventListener('change', readSettingsFromForm);
 
       applySettingsToForm();
       renderMute();
-      prepareVocab(getActiveLevel());
+      prepareVocab(getActiveLevel({ langs: ['zh', 'en'] }));
       hasChineseVoice(2500).then(ok => {
         voiceAvailable = ok;
         els.listenOpt.hidden = !ok;
-        els.voiceRow.hidden = !ok;
         els.voiceNote.hidden = ok;
+        refreshVoiceUi(vocab.lang);
+        applySettingsToForm();
+      });
+      hasEnglishVoice(2500).then(ok => {
+        enVoiceAvailable = ok;
+        refreshVoiceUi(vocab.lang);
         applySettingsToForm();
       });
     });

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360"><defs><linearGradient id="nmbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0f2e"/><stop offset="1" stop-color="#3b1426"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient></defs><rect width="640" height="360" fill="url(#nmbg)"/><circle cx="300" cy="30" r="1.6" fill="#fff" opacity=".6"/><circle cx="360" cy="70" r="1.1" fill="#fff" opacity=".6"/><circle cx="520" cy="22" r="1.1" fill="#fff" opacity=".6"/><circle cx="600" cy="60" r="1.6" fill="#fff" opacity=".6"/><circle cx="440" cy="44" r="1.1" fill="#fff" opacity=".6"/><circle cx="250" cy="80" r="1.1" fill="#fff" opacity=".6"/><circle cx="590" cy="120" r="1.6" fill="#fff" opacity=".6"/><circle cx="330" cy="120" r="1.1" fill="#fff" opacity=".6"/><path d="M262 40 Q442 92 622 40" stroke="#6b5a3d" stroke-width="1.6" fill="none"/><circle cx="292" cy="72.72929517266553" r="40" fill="url(#glow)"/>
+      <line x1="292" y1="46.72929517266554" x2="292" y2="54.72929517266554" stroke="#d8b46a" stroke-width="1.5"/>
+      <rect x="284" y="52.72929517266554" width="16" height="5" rx="1.5" fill="#d8b46a"/>
+      <ellipse cx="292" cy="72.72929517266553" rx="18" ry="22" fill="#c9302a"/>
+      <path d="M283 52.72929517266554 Q277 72.72929517266553 283 92.72929517266553 M292 51.72929517266554 L292 93.72929517266553 M301 52.72929517266554 Q307 72.72929517266553 301 92.72929517266553" stroke="#8d1a14" stroke-opacity=".55" fill="none"/>
+      <rect x="284" y="92.72929517266553" width="16" height="5" rx="1.5" fill="#d8b46a"/>
+      <line x1="292" y1="97.72929517266553" x2="292" y2="107.72929517266553" stroke="#d8b46a" stroke-width="1.5"/><circle cx="352" cy="84.38477631085024" r="40" fill="url(#glow)"/>
+      <line x1="352" y1="58.38477631085024" x2="352" y2="66.38477631085024" stroke="#d8b46a" stroke-width="1.5"/>
+      <rect x="344" y="64.38477631085024" width="16" height="5" rx="1.5" fill="#d8b46a"/>
+      <ellipse cx="352" cy="84.38477631085024" rx="18" ry="22" fill="#e0452f"/>
+      <path d="M343 64.38477631085024 Q337 84.38477631085024 343 104.38477631085024 M352 63.38477631085024 L352 105.38477631085024 M361 64.38477631085024 Q367 84.38477631085024 361 104.38477631085024" stroke="#8d1a14" stroke-opacity=".55" fill="none"/>
+      <rect x="344" y="104.38477631085024" width="16" height="5" rx="1.5" fill="#d8b46a"/>
+      <line x1="352" y1="109.38477631085024" x2="352" y2="119.38477631085024" stroke="#d8b46a" stroke-width="1.5"/><circle cx="412" cy="91.11407148351577" r="40" fill="url(#glow)"/>
+      <line x1="412" y1="65.11407148351577" x2="412" y2="73.11407148351577" stroke="#d8b46a" stroke-width="1.5"/>
+      <rect x="404" y="71.11407148351577" width="16" height="5" rx="1.5" fill="#d8b46a"/>
+      <ellipse cx="412" cy="91.11407148351577" rx="18" ry="22" fill="#c9302a"/>
+      <path d="M403 71.11407148351577 Q397 91.11407148351577 403 111.11407148351577 M412 70.11407148351577 L412 112.11407148351577 M421 71.11407148351577 Q427 91.11407148351577 421 111.11407148351577" stroke="#8d1a14" stroke-opacity=".55" fill="none"/>
+      <rect x="404" y="111.11407148351577" width="16" height="5" rx="1.5" fill="#d8b46a"/>
+      <line x1="412" y1="116.11407148351577" x2="412" y2="126.11407148351577" stroke="#d8b46a" stroke-width="1.5"/><circle cx="472" cy="91.11407148351577" r="40" fill="url(#glow)"/>
+      <line x1="472" y1="65.11407148351577" x2="472" y2="73.11407148351577" stroke="#d8b46a" stroke-width="1.5"/>
+      <rect x="464" y="71.11407148351577" width="16" height="5" rx="1.5" fill="#d8b46a"/>
+      <ellipse cx="472" cy="91.11407148351577" rx="18" ry="22" fill="#e0452f"/>
+      <path d="M463 71.11407148351577 Q457 91.11407148351577 463 111.11407148351577 M472 70.11407148351577 L472 112.11407148351577 M481 71.11407148351577 Q487 91.11407148351577 481 111.11407148351577" stroke="#8d1a14" stroke-opacity=".55" fill="none"/>
+      <rect x="464" y="111.11407148351577" width="16" height="5" rx="1.5" fill="#d8b46a"/>
+      <line x1="472" y1="116.11407148351577" x2="472" y2="126.11407148351577" stroke="#d8b46a" stroke-width="1.5"/><circle cx="532" cy="84.38477631085024" r="40" fill="url(#glow)"/>
+      <line x1="532" y1="58.38477631085024" x2="532" y2="66.38477631085024" stroke="#d8b46a" stroke-width="1.5"/>
+      <rect x="524" y="64.38477631085024" width="16" height="5" rx="1.5" fill="#d8b46a"/>
+      <ellipse cx="532" cy="84.38477631085024" rx="18" ry="22" fill="#c9302a"/>
+      <path d="M523 64.38477631085024 Q517 84.38477631085024 523 104.38477631085024 M532 63.38477631085024 L532 105.38477631085024 M541 64.38477631085024 Q547 84.38477631085024 541 104.38477631085024" stroke="#8d1a14" stroke-opacity=".55" fill="none"/>
+      <rect x="524" y="104.38477631085024" width="16" height="5" rx="1.5" fill="#d8b46a"/>
+      <line x1="532" y1="109.38477631085024" x2="532" y2="119.38477631085024" stroke="#d8b46a" stroke-width="1.5"/><circle cx="592" cy="72.72929517266554" r="40" fill="url(#glow)"/>
+      <line x1="592" y1="46.729295172665545" x2="592" y2="54.729295172665545" stroke="#d8b46a" stroke-width="1.5"/>
+      <rect x="584" y="52.729295172665545" width="16" height="5" rx="1.5" fill="#d8b46a"/>
+      <ellipse cx="592" cy="72.72929517266554" rx="18" ry="22" fill="#e0452f"/>
+      <path d="M583 52.729295172665545 Q577 72.72929517266554 583 92.72929517266554 M592 51.729295172665545 L592 93.72929517266554 M601 52.729295172665545 Q607 72.72929517266554 601 92.72929517266554" stroke="#8d1a14" stroke-opacity=".55" fill="none"/>
+      <rect x="584" y="92.72929517266554" width="16" height="5" rx="1.5" fill="#d8b46a"/>
+      <line x1="592" y1="97.72929517266554" x2="592" y2="107.72929517266554" stroke="#d8b46a" stroke-width="1.5"/><rect x="262" y="186" width="372" height="12" rx="3" fill="#5a2a1c"/><path d="M268 196 h40 v14 a20 20 0 0 1 -40 0 z" fill="#c9302a"/><path d="M308 196 h40 v14 a20 20 0 0 1 -40 0 z" fill="#f3e6cc"/><path d="M348 196 h40 v14 a20 20 0 0 1 -40 0 z" fill="#c9302a"/><path d="M388 196 h40 v14 a20 20 0 0 1 -40 0 z" fill="#f3e6cc"/><path d="M428 196 h40 v14 a20 20 0 0 1 -40 0 z" fill="#c9302a"/><path d="M468 196 h40 v14 a20 20 0 0 1 -40 0 z" fill="#f3e6cc"/><path d="M508 196 h40 v14 a20 20 0 0 1 -40 0 z" fill="#c9302a"/><path d="M548 196 h40 v14 a20 20 0 0 1 -40 0 z" fill="#f3e6cc"/><path d="M588 196 h40 v14 a20 20 0 0 1 -40 0 z" fill="#c9302a"/>
+    <rect x="262" y="292" width="372" height="68" fill="#4a2417"/><rect x="262" y="286" width="372" height="10" rx="2" fill="#6e3622"/>
+    <path d="M300 286 a26 18 0 0 0 52 0 z" fill="#f3e6cc"/><path d="M380 286 a26 18 0 0 0 52 0 z" fill="#e8d3a8"/>
+    <path d="M318 270 q-6 -10 0 -18 q6 -8 0 -16 M334 270 q-6 -10 0 -18 q6 -8 0 -16 M406 270 q-6 -10 0 -18" stroke="#fff" stroke-opacity=".35" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <g transform="translate(470 228) rotate(4)">
+      <rect width="132" height="74" rx="6" fill="#fbf3dc"/>
+      <text x="12" y="18" font-family="'Segoe UI',Inter,Arial,sans-serif" font-size="9.5" font-weight="700" fill="#9a6b2a" text-anchor="start" letter-spacing="1.8" dominant-baseline="central">ORDER</text>
+      <text x="12" y="41" font-family="Georgia,'Times New Roman',serif" font-size="12.5" font-weight="400" fill="#3b230a" text-anchor="start" font-style="italic" dominant-baseline="central">a paper showing</text>
+      <text x="12" y="58" font-family="Georgia,'Times New Roman',serif" font-size="12.5" font-weight="400" fill="#3b230a" text-anchor="start" font-style="italic" dominant-baseline="central">that you have paid</text>
+    </g>
+    <text x="40" y="150" font-family="Georgia,'Times New Roman',serif" font-size="34" font-weight="700" fill="#fff" text-anchor="start" dominant-baseline="central">Night Market</text><text x="41" y="184" font-family="'Noto Serif SC','Songti SC','SimSun','Microsoft YaHei',serif" font-size="20" font-weight="700" fill="#ffb347" text-anchor="start" dominant-baseline="central">夜市</text><text x="41" y="216" font-family="'Segoe UI',Inter,Arial,sans-serif" font-size="11.5" font-weight="600" fill="rgba(255,255,255,.62)" text-anchor="start" letter-spacing="2.2" dominant-baseline="central">HSK · TOEIC</text></svg>

@@ -81,7 +81,7 @@ function setDisplayName(name) {
 /* ---------- Leaderboards: /leaderboards/{gameId}/{period}/{scoreId} ---------- */
 
 /**
- * @param {string} gameId   e.g. 'hanzidle'
+ * @param {string} gameId   e.g. 'memorygrid'
  * @param {object} opts
  * @param {number} opts.score
  * @param {object} [opts.meta]    small extra fields (guesses, timeMs, ...)

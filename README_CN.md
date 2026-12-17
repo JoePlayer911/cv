@@ -19,11 +19,10 @@
 1. **墨桥 (Inkbridge)** — 双人六边形棋盘策略对战（同屏轮流、对战电脑或房间码联机）。每个格子都是一个词语或一道托业 (TOEIC) 句子题：答得快就能永久“盖印”占领，答错会被对手抢答，未盖印的格子可以被挑战夺走，暗格答对可再走一步。支持中文 (HSK) 与英语 (TOEIC：词汇加时态、词形、介词、连词、从句、被动语态、条件句等语法)。
 2. **字龙 (Word Dragon)** — 贪吃蛇变身为龙，按正确顺序吃掉汉字拼出词语，躲开干扰字。
 3. **夜市 (Night Market)** — 经营七个夜晚的小吃摊，顾客用词义、拼音或语音点餐，每道菜都是一个词。
-4. **Hanzidle** — Wordle 风格的每日词汇推理解谜游戏，附带每日共享排行榜。
-5. **词汇对战竞技场 (Vocab Duel Arena)** — 通过房间码进行的实时 1v1 词汇对战。
-6. **词汇大逃杀：生存竞技场 (Vocab Royale: Survival Arena)** — Canvas 打字生存游戏，波次递增，Boss 战附带 AI 生成谜题。
-7. **记忆宫格竞速 (Memory Grid Speedrun)** — 限时、每日随机种子的记忆配对游戏。
-8. **Live2D + AI 语音演示:** 一个完全可交互的 Live2D 虚拟形象，连接到 LLM 和（可选，需自备密钥）ElevenLabs 语音 API (`gemini.html`)。
+4. **词汇对战竞技场 (Vocab Duel Arena)** — 通过房间码进行的实时 1v1 词汇对战。
+5. **词汇大逃杀：生存竞技场 (Vocab Royale: Survival Arena)** — Canvas 打字生存游戏，波次递增，Boss 战附带 AI 生成谜题。
+6. **记忆宫格竞速 (Memory Grid Speedrun)** — 限时、每日随机种子的记忆配对游戏。
+7. **Live2D + AI 语音演示:** 一个完全可交互的 Live2D 虚拟形象，连接到 LLM 和（可选，需自备密钥）ElevenLabs 语音 API (`gemini.html`)。
 
 已退役的旧游戏页面保存在 `old/`（已加入 `.gitignore`，仅本地留存作参考，不会发布）。
 
