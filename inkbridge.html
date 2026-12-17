@@ -212,6 +212,36 @@
     .lobby__player em { margin-left: auto; font-style: normal; font-size: .8rem; color: var(--muted); }
     .lobby__meta { color: var(--muted); font-size: .86rem; margin: 0 0 4px; }
     .lobby__actions { display: grid; gap: 8px; }
+    .lobby__drill { margin: 18px 0 0; text-align: left; }
+    .lobby__drill h3 { margin: 0 0 8px; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    .lobby__drill ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .lobby__drill button { all: unset; box-sizing: border-box; width: 100%; display: block; padding: 7px 10px; border: 1px solid var(--line-soft); border-radius: 9px; background: #fff; cursor: pointer; transition: border-color .15s; }
+    .lobby__drill button:hover { border-color: var(--ink-soft); }
+    .lobby__drill button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .lobby__drill b { font-weight: 600; }
+    .lobby__drill b.han { font: 500 1.05rem var(--han); }
+    .lobby__drill small { margin-left: 6px; color: var(--ink-soft); font-size: .8rem; }
+    .lobby__drill span { display: block; color: var(--muted); font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ---------- Drill panel (shared.js openStudySet), re-inked to match the paper ---------- */
+    .cv-study-overlay.ib-study {
+      --cvs-bg: var(--card); --cvs-card: #fff; --cvs-card-hover: var(--paper); --cvs-line: var(--line);
+      --cvs-text: var(--ink); --cvs-muted: #6f675b; --cvs-accent: var(--ver); --cvs-accent-ink: #fff; --cvs-swap: var(--ind);
+      --cvs-font: var(--sans); --cvs-display: var(--serif); --cvs-word: var(--han);
+      background: rgba(28, 26, 23, .42); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+    }
+    .ib-study .cv-study { border-radius: var(--radius); box-shadow: 0 1px 0 rgba(40, 30, 10, .04), 0 30px 60px -24px rgba(40, 30, 10, .45); }
+    .ib-study .cv-study__head h2 { font: 600 clamp(1.3rem, 3vw, 1.6rem)/1.2 var(--serif); letter-spacing: -.01em; }
+    .ib-study .cv-study__eyebrow { font-weight: 600; }
+    .ib-study .cv-study__card { border-color: var(--line-soft); }
+    .ib-study .cv-study__card:hover { border-color: var(--ind); }
+    .ib-study .cv-study__word { font-weight: 500; }
+    .ib-study .cv-study__item.is-en .cv-study__word { font: 600 1.05rem/1.25 var(--sans); }
+    .ib-study .cv-study__foot { background: var(--paper); }
+    .ib-study .cv-study__foot button { border-radius: 10px; }
+    .ib-study .cv-study__foot .cv-study__go { background: var(--ink); color: var(--paper); }
+    .ib-study .cv-study__foot .cv-study__go:hover { background: #000; filter: none; }
+    @media (max-width: 640px) { .ib-study .cv-study { border-radius: var(--radius) var(--radius) 0 0; } }
 
     /* ---------- Game screen ---------- */
     .game {
@@ -459,6 +489,7 @@
       .brand__name { font-size: 1.05rem; }
       .row2 { grid-template-columns: 1fr; }
       .seg span small { display: none; }
+      .lobby__drill ol { grid-template-columns: 1fr; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -612,6 +643,7 @@
         <button class="btn btn--ghost btn--block" id="btn-lobby-leave" type="button">Leave room</button>
       </div>
       <p class="status" id="lobby-status" role="status" aria-live="polite"></p>
+      <div class="lobby__drill" id="lobby-drill" hidden></div>
     </div>
   </main>
 
@@ -653,6 +685,7 @@
       <ul class="review" id="result-review"></ul>
       <div class="sheet__actions">
         <button class="btn" id="btn-next" type="button">Next game</button>
+        <button class="btn btn--ghost" id="btn-new-words" type="button">New words</button>
         <button class="btn btn--ghost" id="btn-view-board" type="button">View board</button>
         <button class="btn btn--ghost" id="btn-setup" type="button">Change setup</button>
       </div>
@@ -994,10 +1027,14 @@
       return { kind: 'word', lang: w.lang === 'en' ? 'en' : 'zh', vocab: w.vocab, pinyin: w.pinyin || '', pos: w.pos || '', meaning: w.meaning };
     }
 
-    /** Fill n*n tiles with words and (for English) sentence items. */
-    function makeItemFactory(words, grammar, cfg, levelKey) {
+    /**
+     * Fill n*n tiles with the drill set's words and (for English) sentence items.
+     * The set is dealt in whole rounds, so every drill word lands on the board a
+     * near-equal number of times; a partial last round favours the weaker words.
+     */
+    function makeItemFactory(set, grammar, cfg, levelKey) {
       const gPool = grammar.map(g => ({ vocab: `§${g.id}`, g }));
-      if (!words.length) words = cfg.lang === 'en' ? FALLBACK_VOCAB_EN : FALLBACK_VOCAB;
+      if (!set.length) set = cfg.lang === 'en' ? FALLBACK_VOCAB_EN : FALLBACK_VOCAB;
       return count => {
         const ratio = cfg.lang === 'en' && gPool.length ? SENTENCE_RATIO[cfg.skills] || 0 : 0;
         const nS = Math.round(count * ratio);
@@ -1008,10 +1045,36 @@
         }
         const nW = count - nS; const list = [];
         while (list.length < nW) {
-          pickStudyWords(words, Math.min(nW - list.length, words.length), levelKey).forEach(w => list.push({ kind: 'word', word: w }));
+          pickStudyWords(set, Math.min(nW - list.length, set.length), levelKey).forEach(w => list.push({ kind: 'word', word: w }));
         }
-        return shuffleArray([...sentences, ...list]);
+        return spreadRepeats(shuffleArray([...sentences, ...list]));
       };
+    }
+
+    /** Swap tiles around until no word sits next to a copy of itself (where possible). */
+    function spreadRepeats(items) {
+      const N = items.length; const n = Math.round(Math.sqrt(N));
+      if (n * n !== N) return items;
+      const nb = neighbors(n);
+      const clashes = i => { const k = itemKey(items[i]); return nb[i].reduce((s, j) => s + (itemKey(items[j]) === k ? 1 : 0), 0); };
+      const swap = (a, b) => { const t = items[a]; items[a] = items[b]; items[b] = t; };
+      for (let pass = 0; pass < 10; pass++) {
+        let clean = true;
+        for (let i = 0; i < N; i++) {
+          if (!clashes(i)) continue;
+          clean = false;
+          const k = itemKey(items[i]);
+          for (const j of shuffleArray([...Array(N).keys()])) {
+            if (itemKey(items[j]) === k) continue;
+            const before = clashes(i) + clashes(j);
+            swap(i, j);
+            if (clashes(i) + clashes(j) < before) break;
+            swap(i, j);
+          }
+        }
+        if (clean) break;
+      }
+      return items;
     }
 
     /* ==================================================================
@@ -1180,7 +1243,7 @@
       view() {
         const n = this.cfg.n; const owners = this.owners(); const q = this.q;
         const v = {
-          n, lang: this.cfg.lang, names: this.cfg.names, levelLabel: this.cfg.levelLabel, bestOf: this.cfg.bestOf,
+          n, lang: this.cfg.lang, names: this.cfg.names, levelLabel: this.cfg.levelLabel, bestOf: this.cfg.bestOf, drill: this.cfg.drill || 0,
           gameNo: this.gameNo, wins: this.wins.slice(), starter: this.starter, turn: this.turn, phase: this.phase,
           bonus: this.bonus, lastCell: this.lastCell, moveNo: this.moveNo,
           cells: this.cells.map(c => ({ f: c.veiled ? null : itemFace(c.item, this.cfg), o: c.owner, s: c.sealed, v: c.veiled })),
@@ -1452,29 +1515,82 @@
       return { words: res.words, grammar: toeicGrammarItems(levelKey) };
     }
 
+    /* ---------- Drill set: the words a match is played on ---------- */
+    const DRILL_SIZE = 10;
+    /** Show the study panel; resolves to the chosen words, or null on Back. */
+    function chooseDrill(levelKey, words, mode, startLabel) {
+      const n = Math.min(DRILL_SIZE, words.length);
+      const swap = words.length > n ? ' Already know one? Click it to swap it for a new word.' : '';
+      const copy = {
+        local: [`Learn these ${n} words together`, `Every word tile on the board comes from this list. Read them out, listen to each one, then begin.${swap}`],
+        bot: [`Learn these ${n} words`, `Every word tile on the board comes from this list, for you and the computer alike. Study them, then begin.${swap}`],
+        host: [`Pick the ${n} words for this room`, `Your rival plays the same list: it is shown to both of you in the room. Study them, then open the room.${swap}`],
+        rematch: [`New words for the rematch`, `Your rival plays the same list. Study them, then start the new match.${swap}`],
+      }[mode] || [];
+      return openStudySet({
+        levelKey, words, size: DRILL_SIZE, className: 'ib-study',
+        title: copy[0], intro: copy[1], startLabel: startLabel || (mode === 'host' ? 'Open the room' : 'Begin match'),
+      });
+    }
+    const drillPayload = set => set.map(w => ({ vocab: w.vocab, pinyin: w.pinyin || '', pos: w.pos || '', meaning: shortMeaning(w.meaning), lang: w.lang === 'en' ? 'en' : 'zh' }));
+
+    function renderLobbyDrill(list) {
+      const box = $('#lobby-drill');
+      box.hidden = !list || !list.length;
+      if (box.hidden) { box.innerHTML = ''; return; }
+      box.innerHTML = `<h3>Drill words · ${list.length}</h3><ol>${list.map(w => {
+        const sub = w.lang === 'en' ? (w.pos ? `<small><i>${esc(w.pos)}</i></small>` : '') : (w.pinyin ? `<small>${pinyinHtml(w.pinyin)}</small>` : '');
+        return `<li><button type="button" data-speak="${esc(w.vocab)}" data-lang="${w.lang}" title="Listen"><b class="${w.lang === 'en' ? '' : 'han'}">${esc(w.vocab)}</b>${sub}<span>${esc(w.meaning)}</span></button></li>`;
+      }).join('')}</ol>`;
+    }
+    $('#lobby-drill').addEventListener('click', e => {
+      const b = e.target.closest('[data-speak]');
+      if (b) speakWord({ vocab: b.dataset.speak, lang: b.dataset.lang });
+    });
+
     async function startLocal() {
       const p = readSetup();
       const levelKey = els.level.value;
       if (!levelKey || levelKey === ADD_SHEET_OPTION) { setStatus('Pick a curriculum first.', true); return; }
       const btn = $('#btn-start'); btn.disabled = true; setStatus('Preparing the board…');
       const { words, grammar } = await prepareCurriculum(levelKey);
-      btn.disabled = false; setStatus('');
+      setStatus('');
       const isBot = p.mode === 'bot';
+      const set = await chooseDrill(levelKey, words, isBot ? 'bot' : 'local');
+      btn.disabled = false;
+      if (!set) return;
       const names = [p.name0 || (isBot ? 'You' : SIDE_NAMES[0]), isBot ? BOTS[p.bot].label : (p.name1 || SIDE_NAMES[1])];
       const cfg = buildConfig(p, levelKey, names);
       App.mode = isBot ? 'bot' : 'local';
       App.mySides = isBot ? [0] : [0, 1];
       App.levelKey = levelKey;
       App.faceToFace = !isBot && p.face;
-      launchEngine(cfg, words, grammar, levelKey);
+      App.botLevel = p.bot;
+      launchEngine(cfg, set, words, grammar, levelKey);
       if (isBot) { App.bot = new Bot(App.engine, 1, p.bot); }
       App.engine.start();
     }
     $('#btn-start').addEventListener('click', () => { Sound.ensure(); startLocal(); });
 
-    function launchEngine(cfg, words, grammar, levelKey) {
+    /** Result sheet → "New words": reopen the panel, then start a fresh match on the new set. */
+    async function newWords() {
+      const d = App.drill;
+      if (!d || !App.engine || App.mode === 'guest') return;
+      const engine = App.engine;
+      const set = await chooseDrill(d.levelKey, d.words, App.mode === 'host' ? 'rematch' : App.mode, 'Start new match');
+      if (!set || App.engine !== engine || !App.view || App.view.phase !== 'over') return;
+      if (App.mode === 'host') Net.send({ t: 'drill', drill: drillPayload(set) });
+      launchEngine({ ...engine.cfg }, set, d.words, d.grammar, d.levelKey);
+      if (App.mode === 'bot') App.bot = new Bot(App.engine, 1, App.botLevel);
+      App.engine.start();
+    }
+
+    /** `set` = the drill words (board targets); `words` = the whole list (wrong answers). */
+    function launchEngine(cfg, set, words, grammar, levelKey) {
       teardownGame();
-      const engine = new Engine(cfg, makeItemFactory(words, grammar, cfg, levelKey), words, {
+      cfg.drill = set.length;
+      App.drill = { set, words, grammar, levelKey };
+      const engine = new Engine(cfg, makeItemFactory(set, grammar, cfg, levelKey), words, {
         onChange: eng => {
           const v = eng.view();
           onView(v);
@@ -1546,6 +1662,7 @@
         if (App.resultShownFor !== key) { App.resultShownFor = key; setTimeout(() => showResult(App.view), 1500); }
       } else {
         els.result.hidden = true;
+        App.resultShownFor = null; // a rematch can repeat the same game number and score
       }
       cancelAnimationFrame(App.raf);
       if (v.phase === 'question') App.raf = requestAnimationFrame(tickClock);
@@ -1584,7 +1701,8 @@
       els.caption.innerHTML =
         `<span><svg class="legend-hex" viewBox="-10 -10 20 20"><polygon points="${hexPointsSmall()}" fill="var(--ver-tint)" stroke="var(--ver)" stroke-width="2"/></svg>Inked: contestable</span>` +
         `<span><svg class="legend-hex" viewBox="-10 -10 20 20"><polygon points="${hexPointsSmall()}" fill="var(--ver)" stroke="var(--ver-deep)" stroke-width="2"/></svg>Sealed: permanent</span>` +
-        (v.cells.some(c => c.v) ? `<span><svg class="legend-hex" viewBox="-10 -10 20 20"><polygon points="${hexPointsSmall()}" fill="#efe8db" stroke="#d5ccbb" stroke-width="2"/><text x="0" y="3.5" text-anchor="middle" font-size="9" fill="#4a453d">?</text></svg>Veiled: move again</span>` : '');
+        (v.cells.some(c => c.v) ? `<span><svg class="legend-hex" viewBox="-10 -10 20 20"><polygon points="${hexPointsSmall()}" fill="#efe8db" stroke="#d5ccbb" stroke-width="2"/><text x="0" y="3.5" text-anchor="middle" font-size="9" fill="#4a453d">?</text></svg>Veiled: move again</span>` : '') +
+        (v.drill ? `<span>Drill · ${v.drill} words</span>` : '');
     }
     const hexPointsSmall = () => [0, 1, 2, 3, 4, 5].map(k => { const a = Math.PI / 180 * (60 * k - 30); return `${(9 * Math.cos(a)).toFixed(1)},${(9 * Math.sin(a)).toFixed(1)}`; }).join(' ');
 
@@ -1900,7 +2018,7 @@
     function showResult(v) {
       if (!v || v.phase !== 'over' || els.game.hidden || !App.view || App.view.phase !== 'over') return;
       const w = v.over.winner;
-      $('#result-eyebrow').textContent = `${v.levelLabel} · Game ${v.gameNo}${v.bestOf === 3 ? ' · Best of three' : ''}`;
+      $('#result-eyebrow').textContent = `${v.levelLabel}${v.drill ? ` · Drill · ${v.drill} words` : ''} · Game ${v.gameNo}${v.bestOf === 3 ? ' · Best of three' : ''}`;
       $('#result-title').innerHTML = v.over.matchOver
         ? `<span class="chip chip--${w}"></span>${esc(v.names[w])} wins the match.`
         : `<span class="chip chip--${w}"></span>${esc(v.names[w])} bridges the board.`;
@@ -1924,11 +2042,13 @@
       const next = $('#btn-next');
       next.hidden = App.mode === 'guest';
       next.textContent = v.over.matchOver ? 'Rematch' : 'Next game';
+      $('#btn-new-words').hidden = App.mode === 'guest';
       $('#result-sub').insertAdjacentHTML('beforeend', App.mode === 'guest' ? ' The host starts the next game.' : '');
       els.result.hidden = false;
     }
     const missed = e => (e.res[0] === false || e.res[1] === false ? 1 : 0);
     $('#btn-next').addEventListener('click', () => { els.result.hidden = true; if (App.engine) App.engine.nextGame(); });
+    $('#btn-new-words').addEventListener('click', () => newWords());
     $('#btn-view-board').addEventListener('click', () => { els.result.hidden = true; });
 
     /* ==================================================================
@@ -2023,10 +2143,21 @@
       if (!host) setLobbyStatus(opp ? 'Waiting for the host to start…' : 'Connecting…');
     }
 
-    async function hostRoom(attempt = 0) {
+    async function hostRoom() {
       readSetup();
       const levelKey = els.level.value;
       if (!levelKey || levelKey === ADD_SHEET_OPTION) { setStatus('Pick a curriculum first.', true); return; }
+      const btn = $('#btn-host'); btn.disabled = true; setStatus('Preparing the words…');
+      const { words, grammar } = await prepareCurriculum(levelKey);
+      setStatus('');
+      const set = await chooseDrill(levelKey, words, 'host');
+      btn.disabled = false;
+      if (!set) return;
+      App.hostDrill = { set, words, grammar, levelKey };
+      openRoom(levelKey);
+    }
+
+    async function openRoom(levelKey, attempt = 0) {
       setStatus('Opening a room…');
       if (!(await loadPeerJs())) { setStatus('Online play could not load. Try pass & play or the computer.', true); return; }
       Net.reset();
@@ -2038,9 +2169,9 @@
       peer.on('open', () => {
         if (Net.peer !== peer) return;
         clearTimeout(Net.connectTimer); Net.code = code; setStatus('');
-        loadVocabulary(levelKey);
         $('#lobby-meta').textContent = `${getLevelLabel(levelKey)} · ${prefs.size} × ${prefs.size} · ${prefs.clock} clock`;
         showScreen('lobby'); renderLobby(); setLobbyStatus('');
+        renderLobbyDrill(drillPayload(App.hostDrill.set));
       });
       peer.on('connection', conn => {
         if (Net.peer !== peer) return;
@@ -2049,7 +2180,7 @@
       });
       peer.on('error', err => {
         if (Net.peer !== peer) return;
-        if (err && err.type === 'unavailable-id' && attempt < 4) { hostRoom(attempt + 1); return; }
+        if (err && err.type === 'unavailable-id' && attempt < 4) { openRoom(levelKey, attempt + 1); return; }
         if (!peer.open) { Net.reset(); App.mode = null; showScreen('setup'); setStatus(peerError(err), true); }
       });
       peer.on('disconnected', () => { setTimeout(() => { try { if (Net.peer === peer && peer.disconnected && !peer.destroyed) peer.reconnect(); } catch { /* ignore */ } }, 1500); });
@@ -2063,6 +2194,7 @@
       if (!(await loadPeerJs())) { setStatus('Online play could not load. Try pass & play or the computer.', true); return; }
       Net.reset();
       App.mode = 'guest'; App.mySides = [1]; App.faceToFace = false;
+      renderLobbyDrill(null);
       const peer = new Peer({ debug: 0 });
       Net.peer = peer;
       const fail = msg => { if (Net.peer !== peer) return; try { peer.destroy(); } catch { /* ignore */ } Net.reset(); App.mode = null; showScreen('setup'); setStatus(msg, true); };
@@ -2114,6 +2246,10 @@
       setStatus(message, true);
     }
 
+    /** The host's drill list as received by a guest: plain strings only. */
+    const cleanDrill = list => (Array.isArray(list) ? list.slice(0, 30) : []).filter(w => w && typeof w === 'object' && w.vocab)
+      .map(w => ({ vocab: String(w.vocab).slice(0, 60), pinyin: String(w.pinyin || '').slice(0, 80), pos: String(w.pos || '').slice(0, 20), meaning: String(w.meaning || '').slice(0, 120), lang: w.lang === 'en' ? 'en' : 'zh' }));
+
     function onNetMessage(msg) {
       if (!msg || typeof msg !== 'object') return;
       Net.lastSeen = Date.now();
@@ -2124,10 +2260,16 @@
         case 'hello':
           Net.oppName = String(msg.name || 'Rival').slice(0, 18);
           if (!els.lobby.hidden) renderLobby();
-          if (App.mode === 'host') Net.send({ t: 'lobby', meta: $('#lobby-meta').textContent, levelKey: App.levelKey });
+          if (App.mode === 'host') Net.send({ t: 'lobby', meta: $('#lobby-meta').textContent, levelKey: App.levelKey, drill: App.hostDrill ? drillPayload(App.hostDrill.set) : [] });
           return;
         case 'lobby':
-          if (App.mode === 'guest') { $('#lobby-meta').textContent = String(msg.meta || ''); App.guestLevelKey = String(msg.levelKey || 'online'); }
+          if (App.mode === 'guest') {
+            $('#lobby-meta').textContent = String(msg.meta || ''); App.guestLevelKey = String(msg.levelKey || 'online');
+            renderLobbyDrill(cleanDrill(msg.drill));
+          }
+          return;
+        case 'drill':
+          if (App.mode === 'guest' && !els.game.hidden) { const n = cleanDrill(msg.drill).length; if (n) toast(`The host picked ${n} new words.`, null); }
           return;
         case 'state':
           if (App.mode !== 'guest' || !msg.view) return;
@@ -2156,10 +2298,11 @@
     $('#btn-lobby-start').addEventListener('click', async () => {
       if (App.mode !== 'host' || !Net.oppName) return;
       const p = readSetup();
-      const { words, grammar } = await prepareCurriculum(App.levelKey);
+      const d = App.hostDrill;
+      if (!d) return;
       const cfg = buildConfig(p, App.levelKey, [myName(), Net.oppName]);
       cfg.remoteSide = 1;
-      launchEngine(cfg, words, grammar, App.levelKey);
+      launchEngine(cfg, d.set, d.words, d.grammar, App.levelKey);
       App.engine.start();
     });
 

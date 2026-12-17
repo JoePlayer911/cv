@@ -736,6 +736,280 @@ function progressSummary(levelKey, words) {
 }
 
 /* ==========================================================================
+   4b. Drill sets ("learn these 10 words, then play")
+
+   Before a game starts, the player gets a small set of words to study. The
+   game then plays only those words, so a session is a focused drill instead
+   of a random sample of the whole list. The set is remembered per curriculum
+   until the player shuffles it. Clicking a word means "I know this one": it is
+   swapped for a fresh word and kept out of future picks for a while.
+   ========================================================================== */
+
+const STUDY_SET_SIZE = 10;
+const STUDY_SET_PREFIX = 'studySet:';
+const STUDY_KNOWN_PREFIX = 'studyKnown:';
+const STUDY_KNOWN_LIMIT = 400;
+
+function readJsonList(key) {
+  try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+}
+function writeJsonList(key, list) {
+  try { localStorage.setItem(key, JSON.stringify(list)); } catch { /* ignore */ }
+}
+
+/** Words the player marked as "already know" on this curriculum (most recent last). */
+function getKnownWords(levelKey) {
+  return readJsonList(STUDY_KNOWN_PREFIX + levelKey);
+}
+function markWordKnown(levelKey, vocab) {
+  const list = getKnownWords(levelKey).filter(v => v !== vocab);
+  list.push(vocab);
+  writeJsonList(STUDY_KNOWN_PREFIX + levelKey, list.slice(-STUDY_KNOWN_LIMIT));
+}
+
+/**
+ * Pick `n` fresh words, avoiding `exclude` (vocab strings) and, while there are
+ * enough other words, the ones marked as known. Weighted by learning progress.
+ */
+function pickFreshWords(words, n, levelKey, exclude = []) {
+  if (n <= 0) return [];
+  const skip = new Set(exclude);
+  const known = new Set(getKnownWords(levelKey));
+  const tiers = [
+    words.filter(w => !skip.has(w.vocab) && !known.has(w.vocab)),
+    words.filter(w => !skip.has(w.vocab) && known.has(w.vocab)),
+  ];
+  const out = [];
+  for (const tier of tiers) {
+    if (out.length >= n) break;
+    out.push(...pickStudyWords(tier, n - out.length, levelKey));
+  }
+  return out;
+}
+
+function saveStudySet(levelKey, set) {
+  writeJsonList(STUDY_SET_PREFIX + levelKey, set.map(w => w.vocab));
+}
+
+/**
+ * The saved drill set for a curriculum, topped up to `size` if words went
+ * missing (e.g. the sheet changed). No UI. Use it where a picker makes no
+ * sense, e.g. a quick rematch.
+ */
+function getStudySet(levelKey, words, size = STUDY_SET_SIZE) {
+  const byVocab = new Map(words.map(w => [w.vocab, w]));
+  const n = Math.min(size, words.length);
+  const set = readJsonList(STUDY_SET_PREFIX + levelKey).map(v => byVocab.get(v)).filter(Boolean).slice(0, n);
+  if (set.length < n) set.push(...pickFreshWords(words, n - set.length, levelKey, set.map(w => w.vocab)));
+  saveStudySet(levelKey, set);
+  return set;
+}
+
+function injectStudySetStyles() {
+  if (typeof document === 'undefined' || document.getElementById('cv-study-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'cv-study-styles';
+  // Colours are custom properties so a game can restyle the panel from its own CSS.
+  style.textContent = `
+    :where(.cv-study-overlay){--cvs-bg:#0f1a36;--cvs-card:rgba(255,255,255,.045);--cvs-card-hover:rgba(255,255,255,.08);
+      --cvs-line:rgba(255,255,255,.1);--cvs-text:#eef2f9;--cvs-muted:#8fa3c3;--cvs-accent:#5b9dff;--cvs-accent-ink:#fff;
+      --cvs-swap:#f5b54a;--cvs-font:Inter,system-ui,sans-serif;--cvs-display:Outfit,Inter,system-ui,sans-serif;
+      --cvs-word:"Noto Sans SC","PingFang SC","Microsoft YaHei",Outfit,Inter,sans-serif;
+      position:fixed;inset:0;z-index:9400;display:flex;align-items:center;justify-content:center;padding:14px;
+      background:rgba(2,6,16,.74);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:cvs-fade .18s ease-out}
+    @keyframes cvs-fade{from{opacity:0}}
+    @keyframes cvs-rise{from{opacity:0;transform:translateY(10px) scale(.985)}}
+    @keyframes cvs-in{from{opacity:0;transform:scale(.94)}}
+    .cv-study{width:min(96vw,760px);max-height:min(92vh,900px);display:flex;flex-direction:column;background:var(--cvs-bg);
+      color:var(--cvs-text);border:1px solid var(--cvs-line);border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,.5);
+      font:400 .95rem/1.45 var(--cvs-font);animation:cvs-rise .22s ease-out;overflow:hidden}
+    .cv-study__head{padding:20px 22px 12px}
+    .cv-study__eyebrow{font:700 .68rem/1 var(--cvs-font);letter-spacing:.14em;text-transform:uppercase;color:var(--cvs-accent);margin:0 0 8px}
+    .cv-study__head h2{font:700 1.35rem/1.2 var(--cvs-display);margin:0 0 6px;color:var(--cvs-text)}
+    .cv-study__head p{margin:0;color:var(--cvs-muted);font-size:.86rem;max-width:58ch}
+    .cv-study__list{list-style:none;margin:0;padding:4px 22px 14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+      overflow:auto;overscroll-behavior:contain}
+    .cv-study__item{position:relative;min-width:0}
+    .cv-study__card{all:unset;box-sizing:border-box;width:100%;min-height:66px;display:grid;grid-template-columns:22px minmax(0,1fr);
+      column-gap:10px;align-items:center;padding:10px 46px 10px 12px;border-radius:13px;background:var(--cvs-card);
+      border:1px solid var(--cvs-line);cursor:pointer;transition:background .15s,border-color .15s,transform .15s;color:inherit}
+    .cv-study__card:hover{background:var(--cvs-card-hover);border-color:color-mix(in srgb,var(--cvs-swap) 55%,transparent)}
+    .cv-study__card:active{transform:scale(.985)}
+    .cv-study__card:focus-visible{outline:2px solid var(--cvs-accent);outline-offset:2px}
+    .cv-study__num{font:600 .7rem/1 var(--cvs-font);color:var(--cvs-muted);font-variant-numeric:tabular-nums;align-self:start;padding-top:5px}
+    .cv-study__body{min-width:0;display:flex;flex-direction:column;gap:2px}
+    .cv-study__line{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
+    .cv-study__word{font:600 1.2rem/1.2 var(--cvs-word);color:var(--cvs-text);overflow-wrap:anywhere}
+    .cv-study__item.is-en .cv-study__word{font-family:var(--cvs-display);font-size:1.08rem}
+    .cv-study__sub{font-size:.85rem;color:var(--cvs-muted)}
+    .cv-study__sub i{font-style:italic}
+    .cv-study__meaning{font-size:.84rem;color:var(--cvs-muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+    .cv-study__hint{position:absolute;right:46px;top:8px;font:700 .62rem/1 var(--cvs-font);letter-spacing:.08em;text-transform:uppercase;
+      color:var(--cvs-swap);opacity:0;transition:opacity .15s;pointer-events:none}
+    .cv-study__card:hover .cv-study__hint,.cv-study__card:focus-visible .cv-study__hint{opacity:1}
+    .cv-study__say{all:unset;box-sizing:border-box;position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;
+      display:grid;place-items:center;border-radius:50%;color:var(--cvs-muted);cursor:pointer;transition:background .15s,color .15s}
+    .cv-study__say:hover{background:var(--cvs-card-hover);color:var(--cvs-text)}
+    .cv-study__say:focus-visible{outline:2px solid var(--cvs-accent)}
+    .cv-study__say svg{width:17px;height:17px}
+    .cv-study__item.is-new .cv-study__card{animation:cvs-in .26s ease-out;border-color:color-mix(in srgb,var(--cvs-swap) 70%,transparent)}
+    .cv-study__foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 22px 18px;border-top:1px solid var(--cvs-line)}
+    .cv-study__meta{flex:1 1 180px;font-size:.8rem;color:var(--cvs-muted);min-width:0}
+    .cv-study__foot button{min-height:42px;padding:9px 18px;border-radius:999px;border:1px solid var(--cvs-line);background:transparent;
+      color:var(--cvs-text);font:600 .9rem var(--cvs-font);cursor:pointer;transition:background .15s,filter .15s;white-space:nowrap}
+    .cv-study:focus{outline:none}
+    .cv-study__foot button:not(.cv-study__go):hover{background:var(--cvs-card-hover)}
+    .cv-study__foot button:focus-visible{outline:2px solid var(--cvs-accent);outline-offset:2px}
+    .cv-study__foot .cv-study__go{background:var(--cvs-accent);color:var(--cvs-accent-ink);border-color:transparent}
+    .cv-study__foot .cv-study__go:hover{filter:brightness(1.08)}
+    @media (max-width:640px){
+      .cv-study-overlay{padding:0;align-items:flex-end}
+      .cv-study{width:100%;max-height:94dvh;border-radius:20px 20px 0 0}
+      .cv-study__head{padding:18px 16px 10px}
+      .cv-study__head h2{font-size:1.18rem}
+      .cv-study__list{grid-template-columns:1fr;padding:2px 16px 12px;gap:6px}
+      .cv-study__card{min-height:58px;padding:8px 44px 8px 10px}
+      .cv-study__hint{display:none}
+      .cv-study__foot{padding:12px 16px calc(14px + env(safe-area-inset-bottom))}
+      .cv-study__meta{flex-basis:100%}
+      .cv-study__foot button{flex:1 1 auto;padding:9px 12px}
+      .cv-study__foot .cv-study__go{flex-grow:1.6}
+    }
+    @media (prefers-reduced-motion:reduce){.cv-study-overlay,.cv-study,.cv-study__item.is-new .cv-study__card{animation:none}}
+  `;
+  document.head.appendChild(style);
+}
+
+const SPEAKER_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+
+/**
+ * Show the "learn these words" panel before a game. Resolves to the chosen
+ * set (array of word objects), or null if the player backed out.
+ *
+ *   const set = await openStudySet({ levelKey, words });
+ *   if (!set) return;            // stay on the setup screen
+ *   startGame(set, words);       // play the set; use `words` only for decoys
+ *
+ * Options: size (default 10), title, intro, startLabel, cancelLabel,
+ * className (extra class on the overlay, for per-game theming).
+ */
+function openStudySet({ levelKey, words, size = STUDY_SET_SIZE, title, intro, startLabel = 'Start drill', cancelLabel = 'Back', className = '' } = {}) {
+  injectStudySetStyles();
+  const lang = levelLang(levelKey);
+  let set = getStudySet(levelKey, words, size);
+  const canSwap = words.length > set.length;
+  return new Promise(resolve => {
+    const overlay = document.createElement('div');
+    overlay.className = `cv-study-overlay ${className}`.trim();
+    overlay.innerHTML = `
+      <div class="cv-study" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="cv-study-title" aria-describedby="cv-study-intro">
+        <div class="cv-study__head">
+          <div class="cv-study__eyebrow">${escapeHtml(getLevelLabel(levelKey))} · Drill set</div>
+          <h2 id="cv-study-title">${escapeHtml(title || `Learn these ${set.length} words`)}</h2>
+          <p id="cv-study-intro">${escapeHtml(intro || (canSwap
+            ? 'The game will only use these words. Read them and listen to each one, then start. Already know a word? Click it to swap it for a new one.'
+            : 'The game will only use these words. Read them and listen to each one, then start.'))}</p>
+        </div>
+        <ol class="cv-study__list" aria-live="polite"></ol>
+        <div class="cv-study__foot">
+          <span class="cv-study__meta"></span>
+          <button type="button" class="cv-study__back">${escapeHtml(cancelLabel)}</button>
+          ${canSwap ? '<button type="button" class="cv-study__shuffle">Shuffle all</button>' : ''}
+          <button type="button" class="cv-study__go">${escapeHtml(startLabel)} →</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    const list = overlay.querySelector('.cv-study__list');
+    const meta = overlay.querySelector('.cv-study__meta');
+
+    function itemHtml(w, i) {
+      const isEn = (w.lang || lang) === 'en';
+      const sub = isEn
+        ? (w.pos ? `<i>${escapeHtml(w.pos)}</i>` : '')
+        : (w.pinyin ? pinyinHtml(w.pinyin) : '');
+      const label = `${w.vocab}${w.meaning ? `, ${w.meaning}` : ''}. ${canSwap ? 'Click to swap for a new word.' : ''}`;
+      return `
+        <li class="cv-study__item${isEn ? ' is-en' : ''}" data-i="${i}">
+          <button type="button" class="cv-study__card" ${canSwap ? '' : 'disabled'} aria-label="${escapeHtml(label)}">
+            <span class="cv-study__num">${String(i + 1).padStart(2, '0')}</span>
+            <span class="cv-study__body">
+              <span class="cv-study__line"><span class="cv-study__word">${escapeHtml(w.vocab)}</span>${sub ? `<span class="cv-study__sub">${sub}</span>` : ''}</span>
+              <span class="cv-study__meaning">${escapeHtml(w.meaning || '')}</span>
+            </span>
+            ${canSwap ? '<span class="cv-study__hint">↻ I know it</span>' : ''}
+          </button>
+          <button type="button" class="cv-study__say" aria-label="Listen to ${escapeHtml(w.vocab)}">${SPEAKER_SVG}</button>
+        </li>`;
+    }
+    function renderMeta() {
+      const known = new Set(getKnownWords(levelKey));
+      const fresh = words.filter(w => !known.has(w.vocab)).length;
+      meta.textContent = canSwap
+        ? `${words.length} words in this list · ${words.length - fresh} marked as known`
+        : `${words.length} words in this list`;
+    }
+    function render() {
+      list.innerHTML = set.map(itemHtml).join('');
+      renderMeta();
+    }
+    function swap(i) {
+      const old = set[i];
+      markWordKnown(levelKey, old.vocab);
+      const [next] = pickFreshWords(words, 1, levelKey, set.map(w => w.vocab));
+      if (!next) return;
+      set = set.slice();
+      set[i] = next;
+      saveStudySet(levelKey, set);
+      const li = list.querySelector(`.cv-study__item[data-i="${i}"]`);
+      const tmp = document.createElement('div');
+      tmp.innerHTML = itemHtml(next, i).trim();
+      const fresh = tmp.firstElementChild;
+      fresh.classList.add('is-new');
+      li.replaceWith(fresh);
+      fresh.querySelector('.cv-study__card').focus({ preventScroll: true });
+      renderMeta();
+    }
+    function shuffleAll() {
+      set = pickFreshWords(words, set.length, levelKey, set.map(w => w.vocab));
+      if (set.length < Math.min(size, words.length)) {
+        set.push(...pickFreshWords(words, Math.min(size, words.length) - set.length, levelKey, set.map(w => w.vocab)));
+      }
+      saveStudySet(levelKey, set);
+      render();
+      list.querySelectorAll('.cv-study__item').forEach(li => li.classList.add('is-new'));
+      list.scrollTop = 0;
+    }
+    function close(result) {
+      document.removeEventListener('keydown', onKey, true);
+      overlay.remove();
+      resolve(result);
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.stopPropagation(); close(null); }
+    }
+
+    list.addEventListener('click', e => {
+      const li = e.target.closest('.cv-study__item');
+      if (!li) return;
+      const i = Number(li.dataset.i);
+      if (e.target.closest('.cv-study__say')) {
+        speakWord({ ...set[i], lang: set[i].lang || lang });
+        return;
+      }
+      if (canSwap && e.target.closest('.cv-study__card')) swap(i);
+    });
+    overlay.querySelector('.cv-study__back').addEventListener('click', () => close(null));
+    const shuffleBtn = overlay.querySelector('.cv-study__shuffle');
+    if (shuffleBtn) shuffleBtn.addEventListener('click', shuffleAll);
+    overlay.querySelector('.cv-study__go').addEventListener('click', () => { saveStudySet(levelKey, set); close(set.slice()); });
+    document.addEventListener('keydown', onKey, true);
+
+    render();
+    overlay.querySelector('.cv-study').focus({ preventScroll: true });
+  });
+}
+
+/* ==========================================================================
    5. Pinyin & tone tools
    ========================================================================== */
 

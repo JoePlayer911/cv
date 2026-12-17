@@ -222,6 +222,18 @@
       .wd-keys { display: none; }
     }
 
+    /* ---------- Drill-set panel (shared.js), in Word Dragon colours ---------- */
+    .cv-study-overlay.wd-study {
+      --cvs-bg: linear-gradient(180deg, #0c1a3a, #081229);
+      --cvs-line: rgba(245 197 66 / 0.16);
+      --cvs-accent: var(--clr-accent);
+      --cvs-swap: var(--clr-gold);
+      --cvs-word: var(--wd-kai);
+      --cvs-font: Inter, system-ui, sans-serif;
+    }
+    .cv-study-overlay.wd-study .cv-study__eyebrow { color: var(--clr-gold); }
+    .cv-study-overlay.wd-study .cv-study__go { background: linear-gradient(135deg, var(--clr-accent), #245ecf); box-shadow: 0 6px 20px var(--clr-accent-glow); }
+
     /* ---------- Game over ---------- */
     .wd-over-title {
       font-family: 'Outfit', sans-serif; text-align: center; margin: 0; font-size: clamp(1.4rem, 5vw, 1.8rem);
@@ -444,6 +456,7 @@
       <ol class="wd-scroll" id="scroll-list"></ol>
       <div class="wd-actions">
         <button class="btn btn--primary" id="again-btn" type="button">Play again</button>
+        <button class="btn btn--ghost" id="new-words-btn" type="button">New words</button>
         <button class="btn btn--ghost" id="settings-btn" type="button">Change settings</button>
         <a class="btn btn--ghost" href="index.html#projects">Back to projects</a>
       </div>
@@ -555,7 +568,7 @@
         dpad: $('dpad'), keysHint: $('keys-hint'),
         over: $('over-screen'), overSub: $('over-sub'), newBest: $('new-best'), overScore: $('over-score'), overBest: $('over-best'),
         overWords: $('over-words'), overStreak: $('over-streak'), scrollList: $('scroll-list'),
-        againBtn: $('again-btn'), settingsBtn: $('settings-btn'),
+        againBtn: $('again-btn'), newWordsBtn: $('new-words-btn'), settingsBtn: $('settings-btn'),
       };
       const ctx = els.canvas.getContext('2d');
 
@@ -867,7 +880,51 @@
         return { x, y, px: x, py: y, char, born, flashUntil: 0 };
       }
 
-      function startGame() {
+      /**
+       * Drill sets: before a run the player studies a small set of words (shared.js
+       * panel) and the run only asks those words. Decoy pearls still come from the
+       * whole list. "Sentences only" on TOEIC has no word targets, so it skips the panel.
+       */
+      let studyOpen = false;
+
+      function drillWanted() {
+        return !(vocab.lang === 'en' && playableModeEn(settings.modeEn) === 'grammar');
+      }
+
+      /** Start button / "New words": show the study panel, then fly with the chosen set. */
+      async function chooseDrillAndStart(returnFocus) {
+        if (!vocab.pool.length || studyOpen) return;
+        readSettingsFromForm();
+        if (!drillWanted()) { startRun(null); return; }
+        studyOpen = true;
+        let set = null;
+        try {
+          set = await openStudySet({
+            levelKey: vocab.key, words: vocab.pool, className: 'wd-study', startLabel: 'Start flying',
+            intro: vocab.pool.length > STUDY_SET_SIZE
+              ? 'The dragon will only hunt these words. Read and listen to each one, then fly. Already know one? Click it to swap it for a new word.'
+              : 'The dragon will only hunt these words. Read and listen to each one, then fly.',
+          });
+        } finally {
+          studyOpen = false;
+        }
+        if (!set || !set.length) {
+          if (returnFocus) returnFocus.focus({ preventScroll: true });
+          return;
+        }
+        startRun(set);
+      }
+
+      /** "Play again": same words, no panel. */
+      function replayDrill() {
+        if (!vocab.pool.length || studyOpen) return;
+        readSettingsFromForm();
+        if (!drillWanted()) { startRun(null); return; }
+        const same = lastRun && lastRun.drill && lastRun.levelKey === vocab.key ? lastRun.drill : null;
+        startRun(same || getStudySet(vocab.key, vocab.pool));
+      }
+
+      function startRun(drill) {
         if (!vocab.pool.length) return;
         readSettingsFromForm();
         Sfx.unlock();
@@ -888,6 +945,7 @@
           pearls: [], orb: null, particles: [], floaters: [],
           hearts: START_HEARTS, score: 0, spelled: 0, streak: 0, bestStreak: 0,
           word: null, seen: [], wordQueue: [], lastWord: null,
+          drill: drill && drill.length ? drill : null, drillBag: [],
           phase: 'ready', resumePhase: null, phaseUntil: 0, readyLabel: null,
           time: 0, acc: 0, stepMs: cfg.baseStep, steps: 0,
           slowUntil: 0, shakeUntil: 0, shakeMag: 0, roarUntil: 0, chompUntil: 0,
@@ -1185,6 +1243,7 @@
       function nextWord() {
         if (wantGrammarRound()) return nextGrammar();
         if (G.lang === 'en') G.sinceGrammar++;
+        if (G.drill) return (G.lastWord = nextDrillWord());
         let w = null;
         for (let tries = 0; tries < 3; tries++) {
           if (!G.wordQueue.length) G.wordQueue = pickStudyWords(G.pool, Math.min(30, G.pool.length), G.levelKey);
@@ -1193,6 +1252,19 @@
         }
         G.lastWord = w;
         return w;
+      }
+
+      /**
+       * Drill rotation: deal the set like a shuffled deck, so every word comes up once
+       * per pass, and never the same word twice in a row across passes.
+       */
+      function nextDrillWord() {
+        if (!G.drillBag.length) {
+          const bag = shuffleArray(G.drill);
+          if (bag.length > 1 && bag[0] === G.lastWord) bag.push(bag.shift());
+          G.drillBag = bag;
+        }
+        return G.drillBag.shift();
       }
 
       /** TOEIC levels: "Sentences only" is all grammar; Meaning mode mixes one in every few words. */
@@ -2179,7 +2251,7 @@
       }
 
       document.addEventListener('keydown', e => {
-        if (!G || els.game.hidden || G.phase === 'over') return;
+        if (studyOpen || !G || els.game.hidden || G.phase === 'over') return;
         const dir = KEY_DIRS[e.code] || KEY_DIRS[e.key];
         if (dir) {
           e.preventDefault();
@@ -2406,7 +2478,8 @@
         const prevBest = getBest(run.levelKey, run.diff);
         const isNew = run.score > prevBest;
         if (isNew) saveJson(bestKey(run.levelKey, run.diff), run.score);
-        els.overSub.textContent = `${getLevelLabel(run.levelKey)} · ${run.cfg.label}`;
+        els.overSub.textContent = `${getLevelLabel(run.levelKey)} · ${run.cfg.label}${run.drill ? ` · Drill of ${run.drill.length} word${run.drill.length === 1 ? '' : 's'}` : ''}`;
+        els.newWordsBtn.hidden = !run.drill;
         els.newBest.hidden = !isNew || run.score === 0;
         els.overScore.textContent = run.score;
         els.overBest.textContent = Math.max(prevBest, run.score);
@@ -2451,13 +2524,14 @@
         const b = e.target.closest('.wd-say');
         if (b && lastRun) sayRound(lastRun.seen[Number(b.dataset.i)].w, lastRun.lang);
       });
-      els.againBtn.addEventListener('click', startGame);
+      els.againBtn.addEventListener('click', replayDrill);
+      els.newWordsBtn.addEventListener('click', () => chooseDrillAndStart(els.newWordsBtn));
       els.settingsBtn.addEventListener('click', () => {
         showScreen('setup');
         window.scrollTo(0, 0);
         els.startBtn.focus({ preventScroll: true });
       });
-      els.startBtn.addEventListener('click', startGame);
+      els.startBtn.addEventListener('click', () => chooseDrillAndStart(els.startBtn));
 
       /* ======================================================================
          19. Setup wiring & boot

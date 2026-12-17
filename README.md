@@ -34,7 +34,9 @@ Every game reads its vocabulary from a Google Sheet: **column A = Chinese, colum
 2. In any game's level picker choose **➕ Use my own Google Sheet link…** and paste the sheet's URL. The tab in the link (`#gid=…`) is the one that gets used.
 3. The list is saved in your browser and becomes the active word list for every game. Adding `?sheet=<sheet link>&name=<label>` to any game's URL loads that list for whoever opens it — handy for a class.
 
-**English (TOEIC):** games that support English (currently Inkbridge) also offer four built-in TOEIC levels — Brown 220–465, Green 470–725, Blue 730–855, Gold 860–990 — from [`toeic.js`](toeic.js): about 90 words per band plus ~32 Part 5-style sentence items covering tenses, word forms, prepositions, conjunctions, relative clauses, passive voice, conditionals, inversion and agreement. Your own English sheet works too: **A = word, B = part of speech (optional), C = meaning**.
+**English (TOEIC):** every game also offers four built-in TOEIC levels — Brown 220–465, Green 470–725, Blue 730–855, Gold 860–990 — from [`toeic.js`](toeic.js): about 90 words per band plus ~32 Part 5-style sentence items covering tenses, word forms, prepositions, conjunctions, relative clauses, passive voice, conditionals, inversion and agreement. Your own English sheet works too: **A = word, B = part of speech (optional), C = meaning**.
+
+**Drill sets:** every game starts with a "learn these 10 words" panel (`openStudySet` in [`shared.js`](shared.js)). Read and listen to the 10 words, click any word you already know to swap just that one, or shuffle all ten, then play: the game only asks those 10 words (decoys and wrong options still come from the whole list). The set is remembered per word list, and "Play again" keeps it. Memory Grid also keeps its shared daily board, which is the one that counts for the leaderboard.
 
 Progress (a per-word Leitner box, stored in `localStorage`) is shared across all games, so words you miss show up more often.
 

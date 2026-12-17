@@ -201,6 +201,51 @@
 
     .duel-damage-pop { font-size: 1.15rem; }
 
+    /* Drill-set panel (shared.js) in arena colours: navy steel, gold highlights. */
+    .cv-study-overlay.da-study {
+      --cvs-bg: linear-gradient(180deg, #10224a, #0a1431);
+      --cvs-line: rgba(255 255 255 / 0.1);
+      --cvs-text: var(--clr-text);
+      --cvs-muted: var(--clr-text-muted);
+      --cvs-accent: var(--clr-accent);
+      --cvs-swap: var(--clr-gold);
+    }
+    .cv-study-overlay.da-study .cv-study__eyebrow { color: var(--clr-gold); }
+    .cv-study-overlay.da-study .cv-study__go { box-shadow: 0 6px 20px var(--clr-accent-glow); }
+
+    /* The host's drill words, shown in the lobby so the guest can study them too. */
+    .lobby-drill {
+      margin: 0 0 16px;
+      border: 1px solid var(--clr-border);
+      border-radius: var(--radius-md);
+      background: rgba(255 255 255 / 0.03);
+    }
+    .lobby-drill > summary {
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--clr-text);
+      list-style-position: inside;
+    }
+    .lobby-drill > summary span { color: var(--clr-text-muted); font-weight: 400; }
+    .lobby-drill__list {
+      list-style: none;
+      margin: 0;
+      padding: 0 14px 12px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 14px;
+    }
+    .lobby-drill__item { min-width: 0; font-size: 0.85rem; line-height: 1.35; padding: 4px 0; border-top: 1px solid var(--clr-border); }
+    .lobby-drill__word { font-weight: 700; font-size: 1rem; overflow-wrap: anywhere; }
+    .lobby-drill__sub { color: var(--clr-text-muted); margin-left: 6px; }
+    .lobby-drill__meaning { display: block; color: var(--clr-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    @media (max-width: 479px) {
+      .lobby-drill__list { grid-template-columns: 1fr; }
+    }
+
     @media (min-width: 480px) {
       .result-actions { flex-direction: row; }
     }
@@ -278,6 +323,11 @@
 
         <p class="lobby-status" id="lobby-status">Waiting for opponent to join…</p>
 
+        <details class="lobby-drill" id="lobby-drill" hidden>
+          <summary id="lobby-drill-summary">Drill words</summary>
+          <ol class="lobby-drill__list" id="lobby-drill-list"></ol>
+        </details>
+
         <button id="btn-ready" class="btn btn--success btn--block" type="button" disabled>Ready Up</button>
         <div style="height: 10px;"></div>
         <button id="btn-leave-lobby" class="btn btn--ghost btn--block" type="button">Leave Lobby</button>
@@ -341,6 +391,7 @@
         <p class="result-note" id="result-note" aria-live="polite"></p>
         <div class="result-actions">
           <button id="btn-rematch" class="btn btn--primary btn--block" type="button">🔁 Rematch</button>
+          <button id="btn-new-words" class="btn btn--ghost btn--block" type="button">📖 New words</button>
           <button id="btn-back-menu" class="btn btn--ghost btn--block" type="button">Back to Menu</button>
         </div>
       </div>
@@ -379,6 +430,9 @@
       const copyCodeBtn = $('btn-copy-code');
       const copyLinkBtn = $('btn-copy-link');
       const leaveLobbyBtn = $('btn-leave-lobby');
+      const lobbyDrillEl = $('lobby-drill');
+      const lobbyDrillSummary = $('lobby-drill-summary');
+      const lobbyDrillList = $('lobby-drill-list');
 
       const battleModeEl = $('battle-mode');
       const leaveBattleBtn = $('btn-leave-battle');
@@ -407,6 +461,7 @@
       const resultDetailEl = $('result-detail');
       const resultNoteEl = $('result-note');
       const rematchBtn = $('btn-rematch');
+      const newWordsBtn = $('btn-new-words');
       const backMenuBtn = $('btn-back-menu');
 
       const countdownOverlay = $('countdown-overlay');
@@ -479,6 +534,12 @@
         rematchOpp: false,
         oppGone: false,
         starting: false,
+        // drill: the words this player picked to study ({ levelKey, set, words }; bot + host).
+        // A guest gets the host's list as `hostDrill` (display only) and plays the host's questions.
+        drill: null,
+        hostDrill: null,
+        hostDrillNew: false,   // guest: the host picked new words for the rematch
+        pickingWords: false,
       };
 
       /* ---------------------------------------------------------
@@ -635,13 +696,75 @@
         return shuffleArray([question.meaning, ...distractors]);
       }
 
-      async function buildQuestions(levelKey) {
-        const words = (await fetchVocabularyFromSheet(levelKey)).filter((w) => w && w.vocab && w.meaning);
+      /** The level's playable words (the full list; the drill set is picked from it, decoys come from all of it). */
+      async function loadWords(levelKey) {
+        return (await fetchVocabularyFromSheet(levelKey)).filter((w) => w && w.vocab && w.meaning);
+      }
+
+      /**
+       * Show the "learn these words" panel. Resolves to { levelKey, set, words } or null (Back / Escape).
+       * The page behind is made inert so no click or key can start or steer anything while it is open.
+       */
+      async function pickDrill(levelKey) {
+        const words = await loadWords(levelKey);
+        if (!words.length) throw new Error('no words');
+        const behind = [document.querySelector('.game-wrap'), document.querySelector('.back-nav')].filter(Boolean);
+        behind.forEach((el) => { el.inert = true; });
+        state.pickingWords = true;
+        try {
+          const set = await openStudySet({
+            levelKey,
+            words,
+            className: 'da-study',
+            startLabel: 'Start duel',
+            intro: words.length > STUDY_SET_SIZE
+              ? 'Every duel question is built from these words. Read them and listen to each one, then fight. Already know one? Click it to swap it for a new word.'
+              : 'Every duel question is built from these words. Read them and listen to each one, then fight.',
+          });
+          return set && set.length ? { levelKey, set, words } : null;
+        } finally {
+          state.pickingWords = false;
+          behind.forEach((el) => { el.inert = false; });
+        }
+      }
+
+      /**
+       * Order `count` drill targets so every set word comes up, laps are even and no word repeats back to back.
+       * A partial last lap takes the weakest words (by progress) in the order they came up in the previous lap,
+       * which keeps repeats as far apart as possible.
+       */
+      function drillOrder(set, count, levelKey) {
+        const order = [];
+        let prev = [];
+        while (order.length < count && set.length) {
+          const need = count - order.length;
+          let lap;
+          if (need >= set.length || !prev.length) {
+            lap = shuffleArray(set).slice(0, need);
+            if (order.length && lap.length > 1 && lap[0] === order[order.length - 1]) {
+              const j = 1 + Math.floor(Math.random() * (lap.length - 1));
+              [lap[0], lap[j]] = [lap[j], lap[0]];
+            }
+          } else {
+            const pick = new Set(pickStudyWords(set, need, levelKey));
+            lap = prev.filter((w) => pick.has(w));
+            if (lap.length > 1 && lap[0] === order[order.length - 1]) lap.push(lap.shift());
+          }
+          order.push(...lap);
+          prev = lap;
+        }
+        return order;
+      }
+
+      /** Questions for one match: word targets only from the drill set, decoy meanings from the whole list. */
+      function buildQuestions(drill) {
+        const { levelKey, set, words } = drill;
         // TOEIC levels mix in Part 5-style sentence items; custom English sheets and Mandarin are words only.
         const grammar = typeof toeicGrammarItems === 'function' ? toeicGrammarItems(levelKey) : [];
-        const total = Math.min(QUESTION_COUNT, words.length + grammar.length);
-        const nGrammar = grammar.length ? Math.min(grammar.length, Math.round(total * GRAMMAR_SHARE)) : 0;
-        const picked = shuffleArray(words).slice(0, Math.min(total - nGrammar, words.length));
+        const nGrammar = grammar.length ? Math.min(grammar.length, Math.round(QUESTION_COUNT * GRAMMAR_SHARE)) : 0;
+        // Every set word at least once; small sets repeat at most twice.
+        const nWords = Math.min(Math.max(set.length, QUESTION_COUNT - nGrammar), set.length * 2);
+        const picked = drillOrder(set, nWords, levelKey);
         const wordQuestions = picked.map((w) => {
           const q = {
             vocab: String(w.vocab),
@@ -665,7 +788,32 @@
             why: String(g.why || ''),
             pinyin: '',
           }));
-        return shuffleArray([...wordQuestions, ...grammarQuestions]);
+        // Drop the sentence items into random gaps; the word order (and its spacing) stays as planned.
+        const out = wordQuestions.slice();
+        grammarQuestions.forEach((g) => out.splice(Math.floor(Math.random() * (out.length + 1)), 0, g));
+        return out;
+      }
+
+      /** Number of distinct drill words in a question list (works for the guest too). */
+      function drillSize(questions) {
+        return new Set(questions.filter((q) => q.kind !== 'grammar').map((q) => q.vocab)).size;
+      }
+
+      /** Compact copy of the drill set for the guest's lobby. */
+      function drillPayload(set) {
+        return set.map((w) => ({ vocab: String(w.vocab), pinyin: String(w.pinyin || ''), pos: String(w.pos || ''), meaning: String(w.meaning), lang: w.lang === 'en' ? 'en' : undefined }));
+      }
+
+      function sanitizeDrill(list) {
+        if (!Array.isArray(list)) return null;
+        const out = list.slice(0, 20).map((w) => ({
+          vocab: String((w && w.vocab) || '').slice(0, 60),
+          pinyin: String((w && w.pinyin) || '').slice(0, 60),
+          pos: String((w && w.pos) || '').slice(0, 12),
+          meaning: String((w && w.meaning) || '').slice(0, 160),
+          lang: w && w.lang === 'en' ? 'en' : undefined,
+        })).filter((w) => w.vocab && w.meaning);
+        return out.length ? out : null;
       }
 
       /** Time allowed for a question — whole-sentence items get longer. */
@@ -825,6 +973,7 @@
         state.resultShown = false;
         state.rematchMe = false;
         state.rematchOpp = false;
+        state.hostDrillNew = false;
         state.lang = questionsLang(questions);
         renderRecord();
         state.snap = { n: questions.length, hp: [MAX_HP, MAX_HP], score: [0, 0], next: [0, 0], over: false, winner: null, reason: null, hit: null, seq: 0 };
@@ -834,7 +983,10 @@
           : state.oppName;
         myHudName.textContent = 'You (' + myName() + ')';
         oppHudName.textContent = oppLabel;
-        battleModeEl.textContent = (state.mode === 'bot' ? 'Practice · ' : 'Online · ') + (state.mode === 'guest' && state.roomLevelLabel ? state.roomLevelLabel : getLevelLabel(levelKey));
+        const nDrill = drillSize(questions);
+        battleModeEl.textContent = (state.mode === 'bot' ? 'Practice · ' : 'Online · ')
+          + (state.mode === 'guest' && state.roomLevelLabel ? state.roomLevelLabel : getLevelLabel(levelKey))
+          + (nDrill ? ` · Drill · ${nDrill} word${nDrill === 1 ? '' : 's'}` : '');
         questionCounterEl.textContent = `1/${questions.length}`;
         resetQuestionView();
         promptEl.textContent = 'Get ready…';
@@ -1019,6 +1171,9 @@
         const canRematch = state.mode === 'bot' || (state.conn && state.conn.open && !state.oppGone);
         rematchBtn.disabled = !canRematch;
         rematchBtn.textContent = '🔁 Rematch';
+        // Rematch replays the same drill words; "New words" (bot / host only) reopens the word panel first.
+        newWordsBtn.hidden = state.mode === 'guest';
+        newWordsBtn.disabled = !canRematch;
         resultNoteEl.textContent = canRematch ? '' : 'Your opponent has left the room.';
       }
 
@@ -1040,16 +1195,26 @@
         }, ms + (index > 0 ? feedbackMs(prev) : 0));
       }
 
-      async function startBotMatch() {
-        const levelKey = levelSelect.value;
+      /**
+       * Start a duel vs the bot. `drill` given = replay those words (rematch); otherwise the word panel opens
+       * first and Back leaves the player on the landing screen.
+       */
+      async function startBotMatch(drill) {
+        const levelKey = drill ? drill.levelKey : levelSelect.value;
         if (!levelKey || levelKey === ADD_SHEET_OPTION) { toast('Pick a level first.', 'danger'); return; }
-        teardownNetwork();
+        if (state.pickingWords) return;
         setLandingBusy(true);
         try {
+          if (!drill) {
+            drill = await pickDrill(levelKey);
+            if (!drill) return;
+          }
+          teardownNetwork();
+          state.drill = drill;
           state.mode = 'bot';
           state.mySide = 0;
           state.botDifficulty = BOT_LEVELS[botDifficultySelect.value] ? botDifficultySelect.value : 'normal';
-          const questions = await buildQuestions(levelKey);
+          const questions = buildQuestions(drill);
           if (!questions.length) throw new Error('no questions');
           state.engine = createEngine(questions.length, questions.map(questionMs));
           beginBattle(questions, levelKey);
@@ -1061,7 +1226,7 @@
         }
       }
 
-      botBtn.addEventListener('click', () => startBotMatch());
+      botBtn.addEventListener('click', () => startBotMatch(null));
 
       /* ---------------------------------------------------------
          Peer-to-peer networking (PeerJS)
@@ -1164,7 +1329,7 @@
           setOnlineStatus('Online play could not load (PeerJS blocked?). Try Practice vs Bot.', true);
           return;
         }
-        const levelKey = levelSelect.value;
+        const levelKey = state.drill ? state.drill.levelKey : levelSelect.value;
         if (!levelKey || levelKey === ADD_SHEET_OPTION) { toast('Pick a level first.', 'danger'); return; }
 
         teardownNetwork();
@@ -1255,6 +1420,7 @@
         state.roomLevel = null;
         state.roomLevelLabel = '';
         state.lang = 'zh';
+        state.hostDrill = null;
         const peer = new Peer({ debug: 0 });
         state.peer = peer;
 
@@ -1309,6 +1475,7 @@
             level: state.mode === 'host' ? state.roomLevel : undefined,
             levelLabel: state.mode === 'host' ? state.roomLevelLabel : undefined,
             lang: state.mode === 'host' ? state.lang : undefined,
+            drill: state.mode === 'host' && state.drill ? drillPayload(state.drill.set) : undefined,
           });
           if (state.mode === 'guest') {
             setLandingBusy(false);
@@ -1341,6 +1508,7 @@
               state.roomLevel = typeof msg.level === 'string' ? msg.level : null;
               state.roomLevelLabel = cleanName(msg.levelLabel, 'Host\'s list');
               state.lang = msg.lang === 'en' ? 'en' : 'zh';
+              state.hostDrill = sanitizeDrill(msg.drill);
               enterLobby();
             } else {
               state.oppReady = false;
@@ -1348,6 +1516,12 @@
               renderLobby();
               toast(state.oppName + ' joined the room!', 'success');
             }
+            break;
+          case 'drill':
+            // The host picked new words for the rematch.
+            if (state.mode !== 'guest') break;
+            state.hostDrill = sanitizeDrill(msg.words) || state.hostDrill;
+            state.hostDrillNew = true;
             break;
           case 'full':
             resetToLanding('That room is already full.', 'danger');
@@ -1377,7 +1551,8 @@
           case 'rematch':
             state.rematchOpp = true;
             if (state.currentScreen === 'result') {
-              resultNoteEl.textContent = state.rematchMe ? 'Starting rematch…' : `${state.oppName} wants a rematch!`;
+              resultNoteEl.textContent = state.rematchMe ? 'Starting rematch…'
+                : `${state.oppName} wants a rematch${state.hostDrillNew ? ' with new words' : ''}!`;
             }
             maybeStartRematch();
             break;
@@ -1409,6 +1584,7 @@
 
         if (state.currentScreen === 'result') {
           rematchBtn.disabled = true;
+          newWordsBtn.disabled = true;
           resultNoteEl.textContent = name + ' has left the room.';
           return;
         }
@@ -1436,9 +1612,32 @@
         lobbyCodeDisplay.textContent = state.code || '-----';
         lobbyLevelEl.textContent = 'Level: ' + (state.roomLevelLabel || roomLabelFor(state.roomLevel || levelSelect.value));
         copyLinkBtn.hidden = false;
+        renderLobbyDrill();
         renderRecord();
         renderLobby();
         showScreen('lobby');
+      }
+
+      /** The drill words for this room: the host reviews them (folded), the guest gets to study them (open). */
+      function renderLobbyDrill() {
+        const guest = state.mode === 'guest';
+        const list = guest ? state.hostDrill : (state.drill && state.drill.set);
+        if (!list || !list.length) {
+          lobbyDrillEl.hidden = true;
+          lobbyDrillList.innerHTML = '';
+          return;
+        }
+        lobbyDrillSummary.innerHTML = `${guest ? 'Study the host\'s words' : 'Your drill words'} <span>· ${list.length} word${list.length === 1 ? '' : 's'}</span>`;
+        lobbyDrillList.innerHTML = list.map((w) => {
+          const en = w.lang === 'en';
+          const sub = en ? (w.pos ? `<i>${escapeHtml(w.pos)}</i>` : '') : escapeHtml(w.pinyin || '');
+          return `<li class="lobby-drill__item"${en ? ' lang="en"' : ''}>
+            <span class="lobby-drill__word">${escapeHtml(w.vocab)}</span>${sub ? `<span class="lobby-drill__sub">${sub}</span>` : ''}
+            <span class="lobby-drill__meaning" title="${escapeHtml(w.meaning)}">${escapeHtml(w.meaning)}</span>
+          </li>`;
+        }).join('');
+        lobbyDrillEl.open = guest;
+        lobbyDrillEl.hidden = false;
       }
 
       function renderLobby() {
@@ -1482,7 +1681,12 @@
         if (state.mode !== 'host' || !state.conn || !state.conn.open || state.inMatch || state.starting) return;
         state.starting = true;
         try {
-          const questions = await buildQuestions(state.roomLevel);
+          // The host's drill set; if it somehow went missing, fall back to the saved set for this level.
+          if (!state.drill || state.drill.levelKey !== state.roomLevel) {
+            const words = await loadWords(state.roomLevel);
+            state.drill = { levelKey: state.roomLevel, set: getStudySet(state.roomLevel, words), words };
+          }
+          const questions = buildQuestions(state.drill);
           if (!state.conn || !state.conn.open) return;
           state.engine = createEngine(questions.length, questions.map(questionMs));
           send({ t: 'start', level: state.roomLevel, levelLabel: state.roomLevelLabel, lang: questionsLang(questions), questions });
@@ -1509,7 +1713,31 @@
         maybeStartFromLobby();
       });
 
-      createBtn.addEventListener('click', () => createRoom(0));
+      /** Host: pick the drill words first (Back = stay on the landing screen), then open the room. */
+      async function pickWordsAndCreateRoom() {
+        if (!peerAvailable()) {
+          setOnlineStatus('Online play could not load (PeerJS blocked?). Try Practice vs Bot.', true);
+          return;
+        }
+        const levelKey = levelSelect.value;
+        if (!levelKey || levelKey === ADD_SHEET_OPTION) { toast('Pick a level first.', 'danger'); return; }
+        if (state.pickingWords) return;
+        setLandingBusy(true);
+        let drill = null;
+        try {
+          drill = await pickDrill(levelKey);
+        } catch (err) {
+          console.error('[duelarena] could not load words:', err);
+          toast('Could not load the word list. Please try again.', 'danger');
+        } finally {
+          setLandingBusy(false);
+        }
+        if (!drill) return;
+        state.drill = drill;
+        createRoom(0);
+      }
+
+      createBtn.addEventListener('click', () => pickWordsAndCreateRoom());
       joinBtn.addEventListener('click', () => joinRoom(joinCodeInput.value));
 
       async function copyText(text, okMsg) {
@@ -1558,16 +1786,41 @@
         if (state.mode === 'bot') {
           const levelKey = state.levelKey;
           if (levelKey && levelSelect.value !== levelKey && VOCAB_LEVELS.some((l) => l.id === levelKey)) levelSelect.value = levelKey;
-          startBotMatch();
+          startBotMatch(state.drill);   // same words, no panel
           return;
         }
         if (!state.conn || !state.conn.open) { rematchBtn.disabled = true; return; }
         state.rematchMe = true;
         send({ t: 'rematch' });
         rematchBtn.disabled = true;
+        newWordsBtn.disabled = true;
         rematchBtn.textContent = 'Waiting for opponent…';
         resultNoteEl.textContent = state.rematchOpp ? 'Starting rematch…' : `Rematch requested — waiting for ${state.oppName}.`;
         maybeStartRematch();
+      });
+
+      /** Result screen: reopen the word panel, then go again with the new set (bot: a new duel; host: a rematch). */
+      newWordsBtn.addEventListener('click', async () => {
+        if (state.pickingWords || state.currentScreen !== 'result') return;
+        const levelKey = (state.drill && state.drill.levelKey) || state.levelKey;
+        if (state.mode === 'bot') {
+          if (levelKey && levelSelect.value !== levelKey && VOCAB_LEVELS.some((l) => l.id === levelKey)) levelSelect.value = levelKey;
+          startBotMatch(null);
+          return;
+        }
+        if (state.mode !== 'host' || !state.conn || !state.conn.open || state.rematchMe) return;
+        let drill = null;
+        try {
+          drill = await pickDrill(levelKey);
+        } catch (err) {
+          console.error('[duelarena] could not load words:', err);
+          toast('Could not load the word list. Please try again.', 'danger');
+        }
+        if (!drill || state.currentScreen !== 'result') return;
+        state.drill = drill;
+        if (!state.conn || !state.conn.open) return;   // opponent left while the panel was open
+        send({ t: 'drill', words: drillPayload(drill.set) });
+        rematchBtn.click();
       });
 
       backMenuBtn.addEventListener('click', () => {

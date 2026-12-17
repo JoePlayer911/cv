@@ -371,6 +371,65 @@
     #boss-modal .modal, #gameover-modal .modal { text-align: center; }
     #boss-hits-badge { margin-bottom: 6px; }
 
+    /* ---------- Drill set (pre-run word panel + end-of-run recap) ---------- */
+    .cv-study-overlay.vr-drill {
+      --cvs-bg: #150d08;
+      --cvs-card: rgba(255, 236, 220, 0.045);
+      --cvs-card-hover: rgba(255, 236, 220, 0.085);
+      --cvs-line: rgba(255, 200, 150, 0.15);
+      --cvs-text: #fff4ea;
+      --cvs-muted: #c4a891;
+      --cvs-accent: #f97316;
+      --cvs-accent-ink: #fff;
+      --cvs-swap: #f5c542;
+      --cvs-font: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      --cvs-display: 'Russo One', 'Inter', sans-serif;
+      background: rgba(6, 3, 1, 0.78);
+    }
+    .vr-drill .cv-study { box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(249, 115, 22, 0.12); }
+    .vr-drill .cv-study__head h2,
+    .vr-drill .cv-study__item.is-en .cv-study__word { font-weight: 400; letter-spacing: 0.01em; }
+    .vr-drill .cv-study__foot .cv-study__go {
+      background: linear-gradient(135deg, var(--vr-fire-1), var(--vr-fire-2));
+      box-shadow: 0 6px 20px var(--vr-fire-glow);
+    }
+    .vr-drill .cv-study__foot .cv-study__go:hover { background: linear-gradient(135deg, var(--vr-fire-1), var(--vr-fire-2)); }
+    /* The Home pill sits above every layer; hide it while the word panel is up. */
+    body.vr-drill-open .back-nav { display: none; }
+
+    .vr-drill-recap {
+      margin: 0 0 16px;
+      padding: 10px 12px;
+      border: 1px solid var(--clr-border, rgba(255, 255, 255, 0.1));
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--clr-text-muted, #8fa4c4);
+    }
+    .vr-drill-recap__label {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--vr-fire-1);
+    }
+    .vr-drill-recap__words { color: #ffe9d6; overflow-wrap: anywhere; }
+    #final-leaderboard-section { margin-bottom: 16px; }
+    .vr-over-actions { display: flex; flex-direction: column; gap: 8px; }
+    .vr-over-row { display: flex; gap: 8px; }
+    .vr-over-row .btn { flex: 1 1 0; padding-left: 12px; padding-right: 12px; }
+
+    /* Narrow screens in play: the Home pill shrinks to an icon and the HUD
+       makes room for it, so the two no longer overlap. */
+    @media (max-width: 520px) {
+      body.vr-playing .back-nav--floating { padding: 6px 10px; }
+      body.vr-playing .back-nav__link { font-size: 0; gap: 0; padding: 6px; }
+      body.vr-playing #hud-bar.hud { padding-left: 64px; padding-right: 8px; gap: 6px; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       #wave-banner.show, .pop-anim, .input-shake, .low-lives, .combo-glow, #intro-screen p {
         animation: none !important;
@@ -419,6 +478,10 @@
           Chain kills without losing a life to build your combo multiplier, up to 3x. Every 5th
           wave summons a boss — solve its riddle and land 3 correct hits to bring it down. You
           have 5 lives; don't let anything reach the center!
+        </p>
+        <p class="vr-hint">
+          Each run is a focused drill: you get 10 words to learn first, and every enemy and boss
+          riddle in that run uses only those words.
         </p>
         <p class="vr-hint" id="en-hint" style="display:none;"></p>
 
@@ -478,11 +541,18 @@
       <p class="vr-final-stats">Score: <strong id="final-score">0</strong> &nbsp;·&nbsp; Wave reached:
         <strong id="final-wave">1</strong>
       </p>
+      <div class="vr-drill-recap" id="drill-recap" style="display:none;"></div>
       <div id="final-leaderboard-section" style="display:none;">
         <h3 class="vr-panel-title">🏆 Top Survivors (All-Time)</h3>
         <ol class="leaderboard-list" id="final-leaderboard-list"></ol>
       </div>
-      <button id="restart-btn" class="btn btn--ghost btn--block">Back to Menu</button>
+      <div class="vr-over-actions">
+        <button id="again-btn" class="btn btn--fire btn--block">Play again · same words</button>
+        <div class="vr-over-row">
+          <button id="new-words-btn" class="btn btn--ghost">New words</button>
+          <button id="restart-btn" class="btn btn--ghost">Back to Menu</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -577,6 +647,9 @@
       const finalLeaderboardSection = document.getElementById('final-leaderboard-section');
       const finalLeaderboardList = document.getElementById('final-leaderboard-list');
       const restartBtn = document.getElementById('restart-btn');
+      const againBtn = document.getElementById('again-btn');
+      const newWordsBtn = document.getElementById('new-words-btn');
+      const drillRecap = document.getElementById('drill-recap');
 
       /* ---------- Assets ---------- */
       const bgImage = new Image(); bgImage.src = './assets/the-crux.jpg';
@@ -594,6 +667,10 @@
       let isEnglish = false;      // the active level is an English (TOEIC / English sheet) list
       let grammarPool = [];       // TOEIC Part 5-style items (TOEIC levels only)
       let grammarDeck = [];
+      let drillSet = [];          // the words picked in the study panel: the only enemy / boss words this run
+      let drillBag = [];          // shuffled rotation through drillSet, refilled when empty
+      let lastDrillVocab = '';
+      let isStarting = false;     // a start is in progress (loading words / study panel open)
       let whyToastTimer = 0;
       let enemies = [];
       let effects = [];
@@ -802,14 +879,27 @@
         enHint.style.display = 'block';
       }
 
+      /**
+       * Next target word, drawn only from the drill set. A shuffled bag gives
+       * every set word one turn per round; within that, it skips the word just
+       * used (and `excludeVocab`) and prefers words not already on the field.
+       */
       function pickVocabItem(excludeVocab) {
-        if (!vocabPool.length) return { vocab: '?', pinyin: '', meaning: 'mystery' };
-        if (vocabPool.length === 1) return vocabPool[0];
-        let item, guard = 0;
-        do {
-          item = vocabPool[Math.floor(Math.random() * vocabPool.length)];
-          guard++;
-        } while (excludeVocab && item.vocab === excludeVocab && guard < 10);
+        const pool = drillSet.length ? drillSet : vocabPool;
+        if (!pool.length) return { vocab: '?', pinyin: '', meaning: 'mystery' };
+        if (pool.length === 1) return pool[0];
+        const avoid = w => w.vocab === excludeVocab || w.vocab === lastDrillVocab;
+        const onField = new Set(enemies.filter(e => e.alive && !e.isGrammar).map(e => e.vocab));
+        if (!drillBag.length) drillBag = shuffled(pool);
+        let i = drillBag.findIndex(w => !avoid(w) && !onField.has(w.vocab));
+        if (i < 0) i = drillBag.findIndex(w => !avoid(w));
+        if (i < 0) {
+          // Only avoided words left in this round: start the next round early.
+          drillBag = drillBag.concat(shuffled(pool));
+          i = Math.max(0, drillBag.findIndex(w => !avoid(w)));
+        }
+        const item = drillBag.splice(i, 1)[0];
+        lastDrillVocab = item.vocab;
         return item;
       }
 
@@ -903,6 +993,8 @@
         if (isNewBest) setLocalBest({ score, wave });
         newBestBadge.style.display = isNewBest ? 'inline-flex' : 'none';
 
+        document.body.classList.remove('vr-playing');
+        renderDrillRecap();
         gameoverModal.style.display = 'flex';
         submitAndShowFinalLeaderboard();
       }
@@ -928,7 +1020,10 @@
       /* ---------- Enemies ---------- */
       function spawnEnemy() {
         if (!vocabPool.length) return;
-        const item = pickVocabItem();
+        // Decide on a sentence enemy first, so a drill word is only taken from
+        // the rotation when it is actually shown.
+        const grammar = isEnglish && shouldSpawnGrammarElite() ? nextGrammarItem(true) : null;
+        const item = grammar ? { vocab: '', pinyin: '', meaning: '' } : pickVocabItem();
         const angle = Math.random() * Math.PI * 2;
         const spawnRadius = Math.max(canvas.width, canvas.height) * 0.62 + 60;
         const x = player.x + Math.cos(angle) * spawnRadius;
@@ -944,7 +1039,6 @@
         if (isEnglish) {
           enemy.answer = item.vocab;
           enemy.pos = item.pos || '';
-          const grammar = shouldSpawnGrammarElite() ? nextGrammarItem(true) : null;
           if (grammar) {
             enemy.isGrammar = true;
             enemy.challenge = grammarChallenge(grammar);
@@ -1499,21 +1593,88 @@
         updateHud();
       }
 
-      async function startGame() {
-        sheetId = levelSelect.value;
-        speedMultiplier = parseFloat(speedSlider.value) || 1;
+      /* ---------- Drill set ---------- */
+      /**
+       * The "learn these words" panel from shared.js. Everything behind it is
+       * made inert (no clicks, focus or keys reach the menu / game-over modal).
+       * Resolves to the chosen words, or null if the player backed out.
+       */
+      async function chooseDrillSet() {
+        if (typeof openStudySet !== 'function') {
+          return shuffled(vocabPool).slice(0, 10);
+        }
+        const behind = [startMenu, gameoverModal];
+        behind.forEach(el => { el.inert = true; });
+        document.body.classList.add('vr-drill-open');
+        try {
+          return await openStudySet({
+            levelKey: sheetId,
+            words: vocabPool,
+            className: 'vr-drill',
+            startLabel: 'Enter the arena',
+            intro: vocabPool.length > 10
+              ? 'Every enemy and boss riddle this run carries one of these words. Read them, tap the speaker to hear each one, then enter the arena. Already know one? Click it to swap it for a new word.'
+              : 'Every enemy and boss riddle this run carries one of these words. Read them and tap the speaker to hear each one, then enter the arena.',
+          });
+        } finally {
+          behind.forEach(el => { el.inert = false; });
+          document.body.classList.remove('vr-drill-open');
+        }
+      }
 
-        beginBtn.disabled = true;
-        beginBtn.textContent = 'Loading Arena…';
-        vocabPool = await loadVocabPool(sheetId);
-        isEnglish = isEnglishLevel(sheetId);
-        grammarPool = isEnglish && typeof toeicGrammarItems === 'function' ? toeicGrammarItems(sheetId) : [];
-        inputBox.placeholder = isEnglish ? (grammarPool.length ? 'Word or missing phrase…' : 'Type the English word…') : 'Type the word…';
-        if (isEnglish) inputBox.lang = 'en'; else inputBox.removeAttribute('lang');
-        beginBtn.disabled = false;
-        beginBtn.textContent = 'Begin Survival';
+      function renderDrillRecap() {
+        if (!drillSet.length) { drillRecap.style.display = 'none'; return; }
+        const label = typeof getLevelLabel === 'function' ? getLevelLabel(sheetId) : '';
+        drillRecap.innerHTML =
+          `<span class="vr-drill-recap__label">Drill · ${drillSet.length} words${label ? ' · ' + safeHtml(label) : ''}</span>` +
+          `<span class="vr-drill-recap__words">${drillSet.map(w => safeHtml(w.vocab)).join(' · ')}</span>`;
+        drillRecap.style.display = 'block';
+      }
 
+      function setBeginBusy(busy, text) {
+        beginBtn.disabled = busy;
+        beginBtn.textContent = text || 'Begin Survival';
+      }
+
+      /**
+       * Start a run. mode:
+       *   'menu'  — from the start menu: load the chosen level, then the word panel
+       *   'new'   — from the game-over screen: same level, pick words again
+       *   'again' — from the game-over screen: same level, same words, no panel
+       */
+      async function startGame(mode = 'menu') {
+        if (isStarting || isGameRunning) return;
+        isStarting = true;
+        try {
+          if (mode === 'menu') {
+            sheetId = levelSelect.value;
+            speedMultiplier = parseFloat(speedSlider.value) || 1;
+            setBeginBusy(true, 'Loading Arena…');
+            vocabPool = await loadVocabPool(sheetId);
+            isEnglish = isEnglishLevel(sheetId);
+            grammarPool = isEnglish && typeof toeicGrammarItems === 'function' ? toeicGrammarItems(sheetId) : [];
+            inputBox.placeholder = isEnglish ? (grammarPool.length ? 'Word or missing phrase…' : 'Type the English word…') : 'Type the word…';
+            if (isEnglish) inputBox.lang = 'en'; else inputBox.removeAttribute('lang');
+            setBeginBusy(true, 'Choose your words…');
+          }
+          if (mode !== 'again' || !drillSet.length) {
+            const set = await chooseDrillSet();
+            if (!set || !set.length) return; // Back: stay where we were
+            drillSet = set;
+          }
+        } finally {
+          isStarting = false;
+          setBeginBusy(false);
+        }
+        launchRun();
+      }
+
+      function launchRun() {
+        drillBag = [];
+        lastDrillVocab = '';
+        gameoverModal.style.display = 'none';
         startMenu.style.display = 'none';
+        document.body.classList.add('vr-playing');
         resetGameState();
 
         hudBar.style.display = 'flex';
@@ -1562,7 +1723,9 @@
 
       speedSlider.addEventListener('input', () => { speedValueEl.textContent = speedSlider.value; });
 
-      beginBtn.addEventListener('click', () => { startGame(); });
+      beginBtn.addEventListener('click', () => { startGame('menu'); });
+      againBtn.addEventListener('click', () => { startGame('again'); });
+      newWordsBtn.addEventListener('click', () => { startGame('new'); });
 
       typeForm.addEventListener('submit', (e) => {
         e.preventDefault();

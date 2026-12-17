@@ -71,12 +71,60 @@
 
     .leaderboard-title__level { color: var(--clr-accent-light); }
 
+    .setup-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0 10px;
+      color: var(--clr-text-muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .setup-divider::before,
+    .setup-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--clr-border);
+    }
+
+    .mode-tag {
+      margin: -4px 0 10px;
+      text-align: center;
+      color: var(--clr-text-muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .mode-tag strong { color: var(--clr-accent-light); font-weight: 700; }
+
+    /* Drill-set panel (shared.js) in this game's palette */
+    .mg-study {
+      --cvs-bg: var(--clr-bg-2);
+      --cvs-accent: var(--clr-accent);
+      --cvs-text: var(--clr-text);
+      --cvs-muted: var(--clr-text-muted);
+      --cvs-line: var(--clr-border);
+      --cvs-swap: var(--clr-gold);
+    }
+
     /* ---------- Memory grid ---------- */
     .mem-grid {
       display: grid;
       grid-template-columns: repeat(var(--cols, 4), 1fr);
       gap: clamp(6px, 2vw, 12px);
       margin: 6px 0 4px;
+    }
+
+    /* 20-card drill boards: 4 x 5 on phones, 5 x 4 once there is room */
+    @media (min-width: 600px) {
+      .mem-grid.mem-grid--20 { grid-template-columns: repeat(5, 1fr); }
+      .mem-grid--20.mem-grid--en .mem-card { aspect-ratio: 4 / 5; }
     }
 
     .mem-card {
@@ -229,6 +277,11 @@
       .mem-grid--en .mem-card { aspect-ratio: 1 / 2; }
     }
 
+    /* 20-card English drills on phones: a little shorter so all five rows stay compact */
+    @media (min-width: 361px) and (max-width: 520px) {
+      .mem-grid--20.mem-grid--en .mem-card { aspect-ratio: 3 / 4; }
+    }
+
     .mem-reveal {
       min-height: 2.9em;
       margin: 10px 0 0;
@@ -293,7 +346,7 @@
   <main class="game-wrap">
     <header class="game-header">
       <h1 class="game-header__title">Memory Grid Speedrun</h1>
-      <p class="game-header__subtitle">Flip, match, and beat the clock — everyone gets today's same board.</p>
+      <p class="game-header__subtitle">Learn 10 words, then flip and match them against the clock — or race everyone on today's board.</p>
     </header>
 
     <p class="sr-only" id="live-region" aria-live="polite"></p>
@@ -304,13 +357,16 @@
         <label for="level-select">Level</label>
         <select id="level-select" class="select"></select>
       </div>
+      <p class="setup-note" id="setup-rules-note">Learn a set of 10 words, then match each word to its meaning as fast as you can. Mistakes cost points.</p>
+      <button class="btn btn--primary btn--block" id="play-btn" type="button">Start drill</button>
+      <div class="setup-divider" aria-hidden="true"><span>or race everyone</span></div>
+      <button class="btn btn--ghost btn--block" id="daily-btn" type="button">Today's daily board</button>
       <p class="setup-note" id="setup-best-note">Loading today's stats&hellip;</p>
-      <button class="btn btn--primary btn--block" id="play-btn" type="button">Play Today's Board</button>
-      <p class="setup-note" id="setup-rules-note">Match each word to its meaning as fast as you can — mistakes cost points. The board is identical for everyone today, so replay it as often as you like and race to the top of the leaderboard.</p>
     </section>
 
     <!-- ---------- Game screen ---------- -->
     <section class="panel" id="game-screen" hidden>
+      <p class="mode-tag" id="mode-tag"></p>
       <div class="hud">
         <div class="hud__stat">
           <span class="hud__stat-value" id="stat-timer">0.0s</span>
@@ -360,6 +416,7 @@
 
       <div class="results-actions">
         <button class="btn btn--primary" id="play-again-btn" type="button">Play Again</button>
+        <button class="btn btn--ghost" id="new-words-btn" type="button" hidden>New words</button>
         <button class="btn btn--ghost" id="results-change-level-btn" type="button">Change level</button>
       </div>
 
@@ -370,7 +427,7 @@
       </div>
 
       <div id="review-section" hidden>
-        <h3 class="leaderboard-title">On Today's Board</h3>
+        <h3 class="leaderboard-title" id="review-title">On Today's Board</h3>
         <ul class="review-list" id="review-list"></ul>
       </div>
     </section>
@@ -386,6 +443,12 @@
       const levelSelect = document.getElementById('level-select');
       const setupBestNote = document.getElementById('setup-best-note');
       const playBtn = document.getElementById('play-btn');
+      const dailyBtn = document.getElementById('daily-btn');
+      const mainEl = document.querySelector('main.game-wrap');
+      const modeTag = document.getElementById('mode-tag');
+      const newWordsBtn = document.getElementById('new-words-btn');
+      const leaderboardSection = document.getElementById('leaderboard-section');
+      const reviewTitle = document.getElementById('review-title');
 
       const memGrid = document.getElementById('mem-grid');
       const memReveal = document.getElementById('mem-reveal');
@@ -427,6 +490,13 @@
       let timerHandle = null;
       let currentLevelId = null;
       let englishBoard = false; // true when the active level is an English (TOEIC / English sheet) list
+      let mode = 'drill';      // 'drill' (the player's study set) or 'daily' (today's shared, ranked board)
+
+      /* Drill state: the study set chosen in the shared.js panel. Boards are built only from it. */
+      let drillLevelId = null;
+      let drillSet = null;
+      let drillShown = new Map(); // vocab -> rounds it has appeared in (fair rotation when a board can't hold the whole set)
+      let panelOpen = false;
 
       /* ================= Small helpers ================= */
       function announce(msg) { liveRegion.textContent = msg; }
@@ -495,15 +565,15 @@
       }
 
       const ZH_RULES_NOTE = setupRulesNote.textContent;
-      const EN_RULES_NOTE = 'Match each English word to its definition and each sentence to the word or phrase that fills its blank, as fast as you can — mistakes cost points. The board is identical for everyone today, so replay it as often as you like and race to the top of the leaderboard.';
+      const EN_RULES_NOTE = 'Learn a set of 10 words, then match each word to its definition (plus a few sentences to the word that fills the blank) as fast as you can. Mistakes cost points.';
 
       function updateSetupBestNote() {
         const sheetId = levelSelect.value;
         setupRulesNote.textContent = levelLang(sheetId) === 'en' ? EN_RULES_NOTE : ZH_RULES_NOTE;
         const best = getLocalBest(sheetId);
-        setupBestNote.textContent = best
-          ? `Your best today on ${getLevelLabel(sheetId)}: ${best.score} pts (${(best.elapsedMs / 1000).toFixed(1)}s, ${best.mistakes} mistakes)`
-          : `No runs yet today on ${getLevelLabel(sheetId)} — be the first to set a score!`;
+        setupBestNote.textContent = 'Same board for everyone today, with a leaderboard. ' + (best
+          ? `Your best on ${getLevelLabel(sheetId)}: ${best.score} pts (${(best.elapsedMs / 1000).toFixed(1)}s, ${best.mistakes} mistakes).`
+          : `No runs yet today on ${getLevelLabel(sheetId)}.`);
       }
 
       /* ================= Screen switching ================= */
@@ -541,16 +611,20 @@
          same for everyone today. */
       const EN_GRAMMAR_PAIRS = 3;
 
-      function pickGrammarItems(sheetId) {
+      // Daily boards seed the pick by date; drills pass a random shuffle and the
+      // set's words (`avoid`) so no sentence can be completed by a word card.
+      function pickGrammarItems(sheetId, { shuffle, avoid } = {}) {
         const items = (typeof toeicGrammarItems === 'function' ? toeicGrammarItems(sheetId) : [])
           .filter(g => g.skill !== 'Sentence' && g.prompt.includes('___'));
         const picked = [];
         const skills = new Set();
         const lower = str => String(str).toLowerCase();
-        dailyShuffle(items, sheetId + ':grammar', new Date()).forEach(g => {
+        const ordered = shuffle ? shuffle(items) : dailyShuffle(items, sheetId + ':grammar', new Date());
+        ordered.forEach(g => {
           if (picked.length >= EN_GRAMMAR_PAIRS || skills.has(g.skill)) return;
           const answer = lower(g.options[0]);
           const opts = g.options.map(lower);
+          if (avoid && opts.some(o => avoid.has(o))) return;
           // Keep every answer unambiguous: no other picked sentence may list it as an option.
           const clash = picked.some(p => p.options.map(lower).includes(answer) || opts.includes(lower(p.options[0])));
           if (clash) return;
@@ -594,6 +668,54 @@
           .map((card, idx) => ({ ...card, id: idx }));
       }
 
+      /* ---------- Drill boards (built only from the study set) ----------
+         Mandarin: all 10 set words (20 cards). English: the set's words plus
+         the grammar pairs, capped at 10 pairs, so on TOEIC levels 7 set words
+         appear per round and the least-shown ones rotate in next round. */
+      const DRILL_PAIRS = 10;
+      const lowerText = str => String(str || '').trim().toLowerCase();
+
+      function pickRoundWords(set, n) {
+        // Least-shown first (random among ties); skip duplicate words/meanings so every pair stays unambiguous.
+        const order = shuffleArray(set).sort((a, b) => (drillShown.get(a.vocab) || 0) - (drillShown.get(b.vocab) || 0));
+        const seenWords = new Set();
+        const seenMeanings = new Set();
+        const out = [];
+        for (const w of order) {
+          if (out.length >= n) break;
+          const word = lowerText(w.vocab);
+          const meaning = lowerText(w.meaning);
+          if (!word || !meaning || seenWords.has(word) || seenMeanings.has(meaning)) continue;
+          seenWords.add(word);
+          seenMeanings.add(meaning);
+          out.push(w);
+        }
+        out.forEach(w => drillShown.set(w.vocab, (drillShown.get(w.vocab) || 0) + 1));
+        return out;
+      }
+
+      function buildDrillBoard(set, sheetId, isEnglish) {
+        const grammar = isEnglish
+          ? pickGrammarItems(sheetId, { shuffle: shuffleArray, avoid: new Set(set.map(w => lowerText(w.vocab))) })
+          : [];
+        const words = pickRoundWords(set, DRILL_PAIRS - grammar.length);
+        if (words.length + grammar.length < 2) return null;
+
+        const cardArray = [];
+        words.forEach((item, i) => {
+          const pair = { kind: 'word', vocab: item.vocab, pos: item.pos || '', pinyin: isEnglish ? '' : (item.pinyin || ''), meaning: item.meaning };
+          cardArray.push({ pairId: i, face: 'vocab', kind: 'word', text: item.vocab, vocab: item.vocab, pair, state: 'hidden' });
+          cardArray.push({ pairId: i, face: 'meaning', kind: 'meaning', text: item.meaning, pair, state: 'hidden' });
+        });
+        grammar.forEach((g, j) => {
+          const pairId = words.length + j;
+          const pair = { kind: 'grammar', id: g.id, skill: g.skill, prompt: g.prompt, answer: g.options[0], why: g.why };
+          cardArray.push({ pairId, face: 'sentence', kind: 'sentence', text: g.prompt, pair, state: 'hidden' });
+          cardArray.push({ pairId, face: 'answer', kind: 'answer', text: g.options[0], pair, state: 'hidden' });
+        });
+        return shuffleArray(cardArray).map((card, idx) => ({ ...card, id: idx }));
+      }
+
       function cardSizeClass(text) {
         const len = String(text).length;
         if (len <= 16) return ' mem-card__text--lg';
@@ -626,7 +748,8 @@
             sentenceHtml(pair.prompt, pair.answer) +
             `<span class="mem-reveal__why">${escapeHtml(pair.why)}</span>`;
         }
-        return `<strong>${escapeHtml(pair.vocab)}</strong>${pair.pos ? ` <em>${escapeHtml(pair.pos)}</em>` : ''} — ${escapeHtml(pair.meaning)}`;
+        const sub = pair.pos ? ` <em>${escapeHtml(pair.pos)}</em>` : pair.pinyin ? ` ${pinyinHtml(pair.pinyin)}` : '';
+        return `<strong>${escapeHtml(pair.vocab)}</strong>${sub} — ${escapeHtml(pair.meaning)}`;
       }
 
       function setReveal(html) {
@@ -635,13 +758,14 @@
       }
 
       function renderReview() {
-        if (!englishBoard) {
+        if (!englishBoard && mode !== 'drill') {
           reviewSection.hidden = true;
           reviewList.innerHTML = '';
           return;
         }
+        reviewTitle.textContent = mode === 'drill' ? 'In This Drill' : "On Today's Board";
         const pairs = [];
-        board.forEach(card => { if (!pairs.includes(card.pair)) pairs.push(card.pair); });
+        board.forEach(card => { if (card.pair && !pairs.includes(card.pair)) pairs.push(card.pair); });
         pairs.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'grammar' ? -1 : 1));
         reviewList.innerHTML = pairs.map(p => `<li class="review-item">${pairSummaryHtml(p, true)}</li>`).join('');
         reviewSection.hidden = false;
@@ -655,6 +779,7 @@
 
         memGrid.style.setProperty('--cols', computeColumns(board.length));
         memGrid.classList.toggle('mem-grid--en', englishBoard);
+        memGrid.classList.toggle('mem-grid--20', board.length === 20);
         memGrid.innerHTML = '';
         memReveal.hidden = !englishBoard;
         memReveal.textContent = englishBoard ? 'Flip a card to see its full text here.' : '';
@@ -907,6 +1032,20 @@
         resultScore.textContent = String(score);
         renderReview();
 
+        const isDrill = mode === 'drill';
+        newWordsBtn.hidden = !isDrill;
+        leaderboardSection.hidden = isDrill;
+        playAgainBtn.title = isDrill ? 'Same words, new layout' : '';
+
+        if (isDrill) {
+          // Drills are practice: shown locally, never ranked (only the shared daily board is fair to compare).
+          resultsTitle.textContent = 'Drill Complete!';
+          bestNote.textContent = `Drill · ${drillSet.length} words on ${getLevelLabel(sheetId)}. Play again for a fresh layout of the same words, or pick new ones. Only today's daily board counts for the leaderboard.`;
+          switchScreen('results');
+          playAgainBtn.focus({ preventScroll: true });
+          return;
+        }
+
         const prevBest = getLocalBest(sheetId);
         const isNewBest = !prevBest || score > prevBest.score;
 
@@ -929,33 +1068,102 @@
       }
 
       /* ================= Starting / restarting a run ================= */
-      async function startGame(sheetId) {
-        playBtn.disabled = true;
-        playBtn.textContent = 'Loading…';
+      function beginRound(newBoard, sheetId, isEnglish, runMode) {
+        currentLevelId = sheetId;
+        englishBoard = isEnglish;
+        mode = runMode;
+        resetRunState();
+        renderGrid(newBoard);
+        updateHud();
+        modeTag.innerHTML = runMode === 'drill'
+          ? `<strong>Drill</strong> · ${drillSet.length} words · ${escapeHtml(getLevelLabel(sheetId))}`
+          : `<strong>Daily board</strong> · ${escapeHtml(getLevelLabel(sheetId))}`;
+        switchScreen('game');
+        announce(runMode === 'drill'
+          ? `Drill board ready: ${newBoard.length / 2} pairs. Tap a card to begin.`
+          : `Today's board loaded: ${newBoard.length / 2} pairs. Tap a card to begin.`);
+      }
+
+      let loadingWords = false;
+      async function loadWordsFor(btn, sheetId) {
+        if (loadingWords) return null;
+        loadingWords = true;
+        const label = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Loading…';
         try {
-          const vocabList = await fetchVocabularyFromSheet(sheetId);
-          const isEnglish = levelLang(sheetId) === 'en';
-          const newBoard = isEnglish ? buildEnglishBoard(vocabList, sheetId) : buildBoard(vocabList, sheetId);
-
-          if (!newBoard) {
-            showToast('This level does not have enough vocabulary to play yet.', 'danger');
-            return;
-          }
-
-          currentLevelId = sheetId;
-          englishBoard = isEnglish;
-          resetRunState();
-          renderGrid(newBoard);
-          updateHud();
-          switchScreen('game');
-          announce(`Today's board loaded: ${newBoard.length / 2} pairs. Tap a card to begin.`);
+          return await fetchVocabularyFromSheet(sheetId);
         } catch (err) {
-          console.error('[memorygrid] failed to start game:', err);
-          showToast('Something went wrong loading the board. Please try again.', 'danger');
+          console.error('[memorygrid] failed to load words:', err);
+          showToast('Something went wrong loading the words. Please try again.', 'danger');
+          return null;
         } finally {
-          playBtn.disabled = false;
-          playBtn.textContent = "Play Today's Board";
+          loadingWords = false;
+          btn.disabled = false;
+          btn.textContent = label;
         }
+      }
+
+      /* Today's shared board: same for everyone, and the only mode that is ranked. */
+      async function startDaily(sheetId, btn = dailyBtn) {
+        if (panelOpen) return;
+        const vocabList = await loadWordsFor(btn, sheetId);
+        if (!vocabList) return;
+        const isEnglish = levelLang(sheetId) === 'en';
+        const newBoard = isEnglish ? buildEnglishBoard(vocabList, sheetId) : buildBoard(vocabList, sheetId);
+        if (!newBoard) {
+          showToast('This level does not have enough vocabulary to play yet.', 'danger');
+          return;
+        }
+        beginRound(newBoard, sheetId, isEnglish, 'daily');
+      }
+
+      /* Drill: pick/learn the study set in the shared panel, then play boards built only from it.
+         Back in the panel leaves the current screen untouched. */
+      async function startDrill(sheetId, btn = playBtn) {
+        if (panelOpen) return;
+        const words = await loadWordsFor(btn, sheetId);
+        if (!words) return;
+        if (words.length < 2) {
+          showToast('This level does not have enough vocabulary to play yet.', 'danger');
+          return;
+        }
+        panelOpen = true;
+        mainEl.inert = true; // nothing behind the panel can be focused, clicked or keyed
+        let set = null;
+        try {
+          set = await openStudySet({ levelKey: sheetId, words, className: 'mg-study' });
+        } finally {
+          panelOpen = false;
+          mainEl.inert = false;
+        }
+        if (!set) {
+          btn.focus({ preventScroll: true });
+          return;
+        }
+        const sameSet = drillLevelId === sheetId && drillSet && drillSet.length === set.length &&
+          set.every(w => drillSet.some(d => d.vocab === w.vocab));
+        if (!sameSet) drillShown = new Map();
+        drillLevelId = sheetId;
+        drillSet = set;
+        playDrillRound();
+      }
+
+      /* A new round from the same set: fresh layout (and, on capped boards, the least-shown words). */
+      function playDrillRound() {
+        if (!drillSet) return;
+        const isEnglish = levelLang(drillLevelId) === 'en';
+        const newBoard = buildDrillBoard(drillSet, drillLevelId, isEnglish);
+        if (!newBoard) {
+          showToast('This drill set does not have enough words to play.', 'danger');
+          return;
+        }
+        beginRound(newBoard, drillLevelId, isEnglish, 'drill');
+      }
+
+      function replay(btn) {
+        if (mode === 'drill') playDrillRound();
+        else if (currentLevelId) startDaily(currentLevelId, btn);
       }
 
       /* ================= Wire up events ================= */
@@ -963,10 +1171,12 @@
       updateSetupBestNote();
       levelSelect.addEventListener('change', updateSetupBestNote);
 
-      playBtn.addEventListener('click', () => startGame(levelSelect.value));
-      restartBtn.addEventListener('click', () => { if (currentLevelId) startGame(currentLevelId); });
+      playBtn.addEventListener('click', () => startDrill(levelSelect.value, playBtn));
+      dailyBtn.addEventListener('click', () => startDaily(levelSelect.value, dailyBtn));
+      restartBtn.addEventListener('click', () => replay(restartBtn));
       changeLevelBtn.addEventListener('click', () => { updateSetupBestNote(); switchScreen('setup'); });
-      playAgainBtn.addEventListener('click', () => { if (currentLevelId) startGame(currentLevelId); });
+      playAgainBtn.addEventListener('click', () => replay(playAgainBtn));
+      newWordsBtn.addEventListener('click', () => { if (drillLevelId) startDrill(drillLevelId, newWordsBtn); });
       resultsChangeLevelBtn.addEventListener('click', () => { updateSetupBestNote(); switchScreen('setup'); });
 
       switchScreen('setup');

@@ -604,6 +604,26 @@
       backdrop-filter: blur(5px);
       -webkit-backdrop-filter: blur(5px);
     }
+    /* Drill-set panel (shared.js openStudySet) in the stall's warm palette */
+    .cv-study-overlay.nm-study {
+      --cvs-bg: linear-gradient(170deg, #2c1742, #180d2e 60%, #120a24);
+      --cvs-card: rgba(255 190 110 / 0.05);
+      --cvs-card-hover: rgba(255 190 110 / 0.11);
+      --cvs-line: rgba(255 190 110 / 0.2);
+      --cvs-text: var(--nm-cream);
+      --cvs-muted: #c4b3cf;
+      --cvs-accent: var(--nm-gold);
+      --cvs-accent-ink: #fff;
+      --cvs-swap: var(--nm-amber);
+      --cvs-word: var(--hanzi);
+      background: rgba(8 4 20 / 0.72);
+    }
+    .nm-study .cv-study__foot .cv-study__go,
+    .nm-study .cv-study__foot .cv-study__go:hover {
+      background: linear-gradient(135deg, #ff8a3d, #e0283a);
+      box-shadow: 0 6px 20px rgba(255 90 60 / 0.35);
+    }
+
     .nm-card {
       position: relative; z-index: 1;
       width: min(100%, 560px);
@@ -962,6 +982,9 @@
         lang: 'zh',       // 'zh' (HSK / Mandarin sheets) or 'en' (TOEIC / English sheets)
         grammar: [],      // TOEIC sentence items (fill-in orders); empty for Mandarin and custom sheets
         words: [], fallback: false, loading: false, loadToken: 0,
+        set: [],          // the drill set: the only words customers order this run
+        setVocab: new Set(),
+        picking: false,   // the drill-set panel is open
         pace: 'bustling', voice: true, sfx: true, voiceOK: false, voiceZh: false, voiceEn: false,
         phase: 'setup',   // setup · intro · day · shop · final
         paused: false,
@@ -1233,13 +1256,13 @@
         }
         if (S.words.length < MIN_WORDS) {
           dom.vocabStatus.textContent = `This curriculum needs at least ${MIN_WORDS} words to run a stall.`;
-        }
+        } else dom.vocabStatus.textContent += ` · each run drills ${Math.min(STUDY_SET_SIZE, S.words.length)} of them`;
         updateBestNote();
         updateStartBtn();
       }
 
       function updateStartBtn() {
-        const ok = !S.loading && S.words.length >= MIN_WORDS;
+        const ok = !S.loading && !S.picking && S.words.length >= MIN_WORDS;
         dom.startBtn.disabled = !ok;
         dom.startBtn.textContent = S.loading ? 'Loading words…'
           : S.fallback ? 'Open the stall with sample words' : isEn() ? 'Open the stall' : 'Open the stall 开张!';
@@ -1298,7 +1321,7 @@
           cancelAnimationFrame(fitRaf);
           fitRaf = requestAnimationFrame(() => { if (isEn() && S.day) S.day.cards.forEach(fitDish); });
         });
-        dom.startBtn.addEventListener('click', startRun);
+        dom.startBtn.addEventListener('click', chooseSetAndStart);
         buildLights();
         loadWords();
       }
@@ -1324,15 +1347,41 @@
       /* ===================================================================
          7. Run & day flow
          =================================================================== */
-      function startRun() {
-        if (S.loading || S.words.length < MIN_WORDS) return;
+      /** Show the drill-set panel; the run only starts once the player has studied the words. */
+      async function chooseSetAndStart() {
+        if (S.loading || S.picking || S.phase !== 'setup' || S.words.length < MIN_WORDS) return;
         Sfx.unlock();
+        S.picking = true;
+        updateStartBtn();
+        const n = Math.min(STUDY_SET_SIZE, S.words.length);
+        const set = await openStudySet({
+          levelKey: S.levelKey,
+          words: S.words,
+          className: 'nm-study',
+          title: `Tonight's menu: ${n} words`,
+          intro: `Every customer over the ${TOTAL_DAYS} nights orders one of these words. Read them and listen to each one, then open the stall.` +
+            (S.words.length > n ? ' Already know one? Click it to swap it for a new word.' : ''),
+          startLabel: 'Open the stall',
+        });
+        S.picking = false;
+        updateStartBtn();
+        if (!set || !set.length) { dom.startBtn.focus({ preventScroll: true }); return; }
+        startRun(set);
+      }
+
+      function startRun(set) {
+        if (S.loading || S.words.length < MIN_WORDS || !set || !set.length) return;
+        Sfx.unlock();
+        S.set = set;
+        S.setVocab = new Set(set.map(w => w.vocab));
         S.run = {
           day: 0, coins: 0, earned: 0, rep: MAX_REP,
           up: { tea: 0, menu: 0, cat: 0, lantern: 0 },
           log: new Map(),   // vocab -> { w, right, wrong }
           carry: [],        // yesterday's missed words, re-served today
           served: 0, dishesOk: 0, dishesBad: 0,
+          orderCounts: new Map(),   // orders per word over the whole run (keeps the drill rotation even)
+          recent: [],               // last few ordered words, so repeats are spaced out
         };
         dom.setup.hidden = true;
         dom.game.hidden = false;
@@ -1353,11 +1402,11 @@
         const run = S.run;
         const dayNum = run.day;
         const pace = PACES[S.pace];
-        const pool = [];
-        const inPool = new Set();
-        [...run.carry.filter(w => !w.gram), ...pickStudyWords(S.words, POOL_SIZE, S.levelKey)].forEach(w => {
-          if (!inPool.has(w.vocab)) { inPool.add(w.vocab); pool.push(w); }
-        });
+        // Orders come only from the drill set; yesterday's misses jump the queue.
+        const carried = new Set(run.carry.filter(w => !w.gram && S.setVocab.has(w.vocab)).map(w => w.vocab));
+        const pool = S.set.slice();
+        // Filler dishes from the full list, so the pass still needs telling apart.
+        const fill = pickStudyWords(S.words.filter(w => !S.setVocab.has(w.vocab)), POOL_SIZE, S.levelKey);
         // TOEIC sentence items: yesterday's misses first, then a weighted study pick.
         const gapPool = [];
         if (S.grammar.length) {
@@ -1368,7 +1417,7 @@
         }
 
         S.day = {
-          pool, gapPool,
+          pool, gapPool, fill, carried,
           quota: Math.round((4 + dayNum * 2) * pace.quota),
           spawned: 0, done: 0, served: 0, lost: 0,
           combo: 0, bestCombo: 0, coins: 0,
@@ -1560,6 +1609,8 @@
           if (word.decoys) order.decoys = word.decoys;
           orderVocab(order).forEach(v => reserved.add(v));
           d.orderCounts.set(keyOf(word), (d.orderCounts.get(keyOf(word)) || 0) + 1);
+          S.run.orderCounts.set(keyOf(word), (S.run.orderCounts.get(keyOf(word)) || 0) + 1);
+          if (!word.opt) S.run.recent = [...S.run.recent, word.vocab].slice(-4);
           orders.push(order);
         }
         if (!orders.length) return false;
@@ -1766,7 +1817,12 @@
         const tryAdd = w => {
           if (inTray.length < d.trayCount && !inTray.some(x => conflicts(x, w))) inTray.push(w);
         };
-        shuffleArray(d.pool).forEach(tryAdd);
+        // About half the pass is drill words (misses first), the rest filler from the full list.
+        const fromSet = Math.min(d.pool.length, Math.ceil(d.trayCount / 2) + 1);
+        const setFirst = [...d.pool.filter(w => d.carried.has(w.vocab)), ...shuffleArray(d.pool.filter(w => !d.carried.has(w.vocab)))];
+        setFirst.forEach(w => { if (inTray.length < fromSet) tryAdd(w); });
+        shuffleArray(d.fill).forEach(tryAdd);
+        if (inTray.length < d.trayCount) shuffleArray(d.pool).forEach(tryAdd);
         if (inTray.length < d.trayCount) shuffleArray(S.words).forEach(tryAdd);
         d.slots = inTray.map(word => ({ word, state: 'idle', t: 0 }));
         dom.tray.className = `tray tray--${d.slots.length > 6 ? 8 : 6}${S.run.up.menu ? ` menu-${S.run.up.menu}` : ''}`;
@@ -1852,22 +1908,32 @@
         renderSlot(i, true);
       }
 
-      /** Choose a word for a new order and make sure its dish is on the pass. */
+      /**
+       * Choose a drill word for a new order and make sure its dish is on the pass.
+       * Even rotation: the word ordered least this run goes first (yesterday's
+       * misses ahead of everything), the last few orders wait their turn, and
+       * ties are broken at random so no two runs feel the same.
+       */
       function pickOrderWord(reserved) {
         const d = S.day;
-        const onTray = d.slots.map((s, i) => i).filter(i => d.slots[i].state === 'idle' && !d.slots[i].word.opt && !reserved.has(d.slots[i].word.vocab));
-        if (onTray.length && Math.random() < 0.35) return d.slots[pick(onTray)].word;
-
-        const count = w => d.orderCounts.get(w.vocab) || 0;
-        const trayVocab = new Set(d.slots.map(x => x.word.vocab));
-        const candidates = shuffleArray(d.pool.filter(w => !reserved.has(w.vocab) && !trayVocab.has(w.vocab)))
-          .sort((a, b) => count(a) - count(b));
+        const run = S.run;
+        const slotIdx = new Map(d.slots.map((s, i) => [s.word.vocab, i]));
+        const recent = new Set(run.recent.slice(-Math.min(3, Math.max(0, d.pool.length - reserved.size - 1))));
+        const score = w => (run.orderCounts.get(w.vocab) || 0)
+          - (d.carried.has(w.vocab) && !d.orderCounts.get(w.vocab) ? 100 : 0)
+          + (recent.has(w.vocab) ? 0.6 : 0) + Math.random() * 0.3;
+        const candidates = d.pool
+          .filter(w => !reserved.has(w.vocab) && (!slotIdx.has(w.vocab) || d.slots[slotIdx.get(w.vocab)].state === 'idle'))
+          .map(w => ({ w, s: score(w) }))
+          .sort((a, b) => a.s - b.s)
+          .map(x => x.w);
         const slotOrder = replaceableSlots(reserved);
         for (const w of candidates) {
+          if (slotIdx.has(w.vocab)) return w;
           const i = slotOrder.find(idx => fitsTray(w, idx));
           if (i !== undefined) { placeInSlot(i, w); return w; }
         }
-        return onTray.length ? d.slots[pick(onTray)].word : null;
+        return null;
       }
 
       /**
@@ -1914,10 +1980,12 @@
         });
       }
 
+      /** A dish to refill slot i: a drill word or a filler from the full list, about half and half. */
       function pickDecoy(i) {
         const d = S.day;
         const trayVocab = new Set(d.slots.map(x => x.word.vocab));
-        const list = shuffleArray(d.pool).concat(shuffleArray(S.words).slice(0, 80));
+        const fill = shuffleArray(d.fill).concat(shuffleArray(S.words).slice(0, 80));
+        const list = Math.random() < 0.5 ? shuffleArray(d.pool).concat(fill) : fill.concat(shuffleArray(d.pool));
         return list.find(w => !trayVocab.has(w.vocab) && fitsTray(w, i)) || null;
       }
 
@@ -2217,6 +2285,7 @@
             <li>👥 ${d.quota} customers</li>
             <li>🪑 ${d.seats.length} seats</li>
             <li>🍽️ ${d.slots.length} dishes</li>
+            <li>📚 ${S.set.length}-word drill</li>
             <li>⭐ ${run.rep}/${MAX_REP}</li>
             ${d.lanterns ? `<li>🏮 ${d.lanterns} forgiven</li>` : ''}
           </ul>
@@ -2383,7 +2452,8 @@
           <h3>${S.grammar.length ? 'Every order you served' : 'Every word you served'} (${entries.length})</h3>
           ${entries.length ? `<ul class="wlist wlist--scroll">${entries.map(e => wordRow(e.w, marks(e))).join('')}</ul>` : '<p>No orders served this run.</p>'}
           <div class="card-actions">
-            <button class="btn nm-btn btn--block" type="button" data-action="again" data-autofocus>Play again</button>
+            <button class="btn nm-btn btn--block" type="button" data-action="again" data-autofocus>Play again · same ${S.set.length} words</button>
+            <button class="btn btn--ghost btn--block" type="button" data-action="new-words">New words</button>
             <button class="btn btn--ghost btn--block" type="button" data-action="setup">Change curriculum or pace</button>
           </div>`, { fireworks: legend });
       }
@@ -2410,7 +2480,8 @@
         quit: quitToSetup,
         setup: quitToSetup,
         'next-day': () => { hideOverlay(); nextDay(); },
-        again: () => { quitToSetup(); startRun(); },
+        again: () => { const set = S.set; quitToSetup(); startRun(set); },
+        'new-words': () => { quitToSetup(); chooseSetAndStart(); },
         buy: b => buy(b.dataset.id),
         say: b => (b.dataset.lang === 'en' ? speakEnglish : speakChinese)(b.dataset.text),
       };
