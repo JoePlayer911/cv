@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <rect width="640" height="360" fill="#101a3a"/>
+  <rect x="0" y="300" width="640" height="60" fill="#0c1430"/>
+  <text x="40" y="150" font-family="Georgia,'Times New Roman',serif" font-size="34" font-weight="700" fill="#fff" dominant-baseline="central">Talk to Haru</text>
+  <text x="41" y="186" font-family="'Segoe UI',Arial,sans-serif" font-size="17" font-weight="600" fill="#72b4ff" dominant-baseline="central">Live2D voice chat</text>
+  <text x="41" y="216" font-family="'Segoe UI',Arial,sans-serif" font-size="13" font-weight="600" fill="rgba(255,255,255,.6)" dominant-baseline="central">LLM7 replies, read aloud</text>
+  <!-- speech bubble with a waveform -->
+  <path d="M352 62h224a22 22 0 0 1 22 22v104a22 22 0 0 1-22 22H430l-30 30v-30h-48a22 22 0 0 1-22-22V84a22 22 0 0 1 22-22z" fill="#f4f6fb"/>
+  <g fill="#2a4a9c">
+    <rect x="364" y="128" width="8" height="12" rx="4"/>
+    <rect x="378" y="118" width="8" height="32" rx="4"/>
+    <rect x="392" y="104" width="8" height="60" rx="4"/>
+    <rect x="406" y="112" width="8" height="44" rx="4"/>
+    <rect x="420" y="96" width="8" height="76" rx="4"/>
+    <rect x="434" y="108" width="8" height="52" rx="4"/>
+    <rect x="448" y="120" width="8" height="28" rx="4"/>
+    <rect x="462" y="100" width="8" height="68" rx="4"/>
+    <rect x="476" y="90" width="8" height="88" rx="4"/>
+    <rect x="490" y="106" width="8" height="56" rx="4"/>
+    <rect x="504" y="116" width="8" height="36" rx="4"/>
+    <rect x="518" y="110" width="8" height="48" rx="4"/>
+    <rect x="532" y="122" width="8" height="24" rx="4"/>
+    <rect x="546" y="127" width="8" height="14" rx="4"/>
+  </g>
+  <!-- mouth shapes that follow the sound -->
+  <g fill="none" stroke="#f4f6fb" stroke-width="3" stroke-linecap="round">
+    <path d="M438 270q14 4 28 0"/>
+    <ellipse cx="502" cy="270" rx="14" ry="7"/>
+    <ellipse cx="546" cy="270" rx="11" ry="13"/>
+  </g>
+  <g font-family="'Segoe UI',Arial,sans-serif" font-size="12" fill="rgba(255,255,255,.6)" text-anchor="middle">
+    <text x="452" y="300">closed</text>
+    <text x="502" y="300">half</text>
+    <text x="546" y="300">open</text>
+  </g>
+</svg>

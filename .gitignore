@@ -23,3 +23,5 @@ Thumbs.db
 
 # Private ongoing work (kept locally, never committed)
 other/
+
+.unslop-anything/
