@@ -1,41 +1,64 @@
 /* Jonathan Ie, portfolio */
 
+/* Archivo, one variable file: weight 100 to 900, width 62% (narrow) to 125% (wide).
+   Licence: SIL Open Font License, see assets/fonts/OFL.txt */
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url('assets/fonts/archivo-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   color-scheme: dark;
 
-  --clr-bg: #0a1430;
-  --clr-text: #e8edf5;
-  --clr-text-muted: #9fb0cc;
-  --clr-accent: #72b4ff;
-  --clr-line: rgba(255 255 255 / 0.12);
+  --bg: #080b14;
+  --panel: #0e1322;
+  --text: #e9ecf2;
+  --muted: #98a2b6;
+  --accent: #8ab6ff;
+  --line: rgba(255 255 255 / 0.12);
 
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-    'Microsoft YaHei', 'PingFang SC', sans-serif;
-  /* Same pairing as the game card art: Georgia for Latin, a Song serif for Chinese */
-  --font-serif: Georgia, 'Times New Roman', 'Noto Serif SC', 'Songti SC', SimSun, serif;
+  --font: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-display: 'Archivo', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif;
+  --font-zh: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
 
-  --radius: 10px;
-  --max-width: 1080px;
+  --nav-h: 56px;
+  --max-width: 1240px;
+  --gutter: clamp(16px, 4vw, 40px);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  scroll-padding-top: calc(var(--nav-h) + 16px);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
 
 body {
-  font-family: var(--font-sans);
-  background: var(--clr-bg);
-  color: var(--clr-text);
+  font-family: var(--font);
+  font-size: 1.0625rem;
   line-height: 1.6;
+  color: var(--text);
+  /* fine grain over the background colour, drawn by an SVG noise filter */
+  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 img { max-width: 100%; display: block; }
 a { color: inherit; }
+::selection { background: var(--accent); color: #07101f; }
 
 :focus-visible {
-  outline: 2px solid var(--clr-accent);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -44,7 +67,20 @@ a { color: inherit; }
   width: 100%;
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 var(--gutter);
+}
+
+/* Display type: Archivo at its narrowest width, in capitals */
+.hero__name,
+.section__title,
+.work__title,
+.skills-list,
+.site-nav__name,
+.contact__mail {
+  font-family: var(--font-display);
+  font-stretch: 62%;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
 /* ---------- Navigation ---------- */
@@ -52,221 +88,504 @@ a { color: inherit; }
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(10 20 48 / 0.94);
-  border-bottom: 1px solid var(--clr-line);
+  height: var(--nav-h);
+  background: rgba(8 11 20 / 0.94);
+  border-bottom: 1px solid var(--line);
 }
 
 .site-nav .container {
   display: flex;
-  gap: 4px;
-  padding-top: 8px;
-  padding-bottom: 8px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 100%;
+}
+
+.site-nav__name {
+  font-size: 1.45rem;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+
+/* the small name stays out of the way while the large name is in the window */
+.js .site-nav__name {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0.25s;
+}
+
+.js .site-nav.is-past-hero .site-nav__name {
+  opacity: 1;
+  visibility: visible;
+}
+
+.site-nav__links {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  margin-right: -12px;
 }
 
 .nav-link {
   display: inline-block;
   padding: 8px 12px;
   font-size: 0.95rem;
-  color: var(--clr-text-muted);
+  font-weight: 500;
+  color: var(--muted);
   text-decoration: none;
   text-underline-offset: 8px;
   text-decoration-thickness: 2px;
 }
 
-.nav-link:first-child { margin-left: -12px; }
-
-.nav-link:hover { color: var(--clr-text); }
+.nav-link:hover { color: var(--text); }
 
 .nav-link.active {
-  color: var(--clr-text);
+  color: var(--text);
   text-decoration: underline;
-  text-decoration-color: var(--clr-accent);
+  text-decoration-color: var(--accent);
 }
 
-/* ---------- Intro ---------- */
-.intro {
+/* Where the browser can tie one element to another (CSS anchor positioning), the mark
+   behind the current link slides from link to link instead of jumping. */
+@supports (anchor-name: --a) {
+  .nav-link.active { anchor-name: --nav-active; text-decoration: none; }
+  .site-nav__links::before {
+    content: '';
+    position: absolute;
+    position-anchor: --nav-active;
+    left: anchor(left);
+    right: anchor(right);
+    top: anchor(top);
+    bottom: anchor(bottom);
+    z-index: -1;
+    border-radius: 6px;
+    background: rgba(255 255 255 / 0.09);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .site-nav__links::before { transition: left 0.28s ease, right 0.28s ease; }
+  }
+}
+
+/* A line under the bar that follows the scroll position. The browser drives it; no JavaScript. */
+@supports (animation-timeline: scroll()) {
+  .site-nav::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--accent);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    animation: read-progress linear both;
+    animation-timeline: scroll(root block);
+  }
+  @keyframes read-progress { to { transform: scaleX(1); } }
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* the flow simulation; it fades out towards the row of text at the bottom */
+.hero__flow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 97%);
+  mask-image: linear-gradient(to bottom, #000 72%, transparent 97%);
+}
+
+.hero__flow.is-on {
+  opacity: 1;
+  transition: opacity 1.4s ease;
+}
+
+/* rows: free space, the name, free space, the row of text */
+.hero__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(32px, 1.3fr) auto minmax(28px, 1fr) auto;
+  min-height: calc(100vh - var(--nav-h));
+  min-height: calc(100svh - var(--nav-h));
+  padding-bottom: clamp(20px, 4.5vh, 44px);
+}
+
+/* The script sets the font size so that the name fills the column. This size is for a page without JavaScript. */
+.hero__name {
+  grid-row: 2;
+  min-width: 0;
+  font-size: clamp(3.4rem, 19vw, 15rem);
+  line-height: 0.84;
+}
+
+/* With JavaScript the name waits, unseen, until its font has loaded and the script has fitted it.
+   If the script fails, the name shows by itself after 2.5 seconds. */
+.js .hero__name { opacity: 0; animation: name-show 0.01s linear 2.5s forwards; }
+.js .hero__name.is-ready { opacity: 1; animation: none; transition: opacity 0.6s ease; }
+.hero__name.is-fit { white-space: nowrap; }
+@keyframes name-show { to { opacity: 1; } }
+
+.hero__fit { display: inline-block; }
+
+/* an empty box that sits on the baseline; the script reads its position */
+.hero__base { display: inline-block; width: 0; height: 0; }
+
+.hero__row {
+  grid-row: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 32px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.hero__who {
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding-top: 56px;
-  padding-bottom: 8px;
+  gap: 14px;
+  min-width: 0;
 }
 
-.intro__avatar {
+.hero__photo {
   flex: none;
-  width: 96px;
-  height: 96px;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
   border-radius: 50%;
+  border: 1px solid var(--line);
+  background: #dfe3ea;
+}
+
+/* the photo is a head-and-shoulders portrait; this shows the face larger */
+.hero__photo img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  border: 1px solid var(--clr-line);
+  transform: scale(1.4);
+  transform-origin: 50% 36%;
 }
 
-.intro__name {
-  font-family: var(--font-serif);
-  font-size: clamp(2rem, 5vw, 2.75rem);
-  font-weight: 700;
-  line-height: 1.15;
-}
-
-.intro__role {
+.hero__role {
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  line-height: 1.35;
   text-wrap: balance;
-  margin-top: 4px;
-  font-size: 1.1rem;
-  color: var(--clr-text-muted);
 }
 
-.intro__link {
-  display: inline-block;
-  margin-top: 12px;
-  color: var(--clr-accent);
+.hero__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
   font-weight: 600;
-  text-underline-offset: 4px;
+  color: var(--accent);
+  text-decoration: none;
+  text-underline-offset: 5px;
 }
 
-.intro__link:hover { color: var(--clr-text); }
+.hero__link:hover { color: var(--text); text-decoration: underline; }
+.hero__link svg { flex: none; }
 
 /* ---------- Sections ---------- */
-.section {
-  padding-top: 32px;
-  padding-bottom: 32px;
+.section,
+.site-footer { border-top: 1px solid var(--line); }
+
+.section { padding: clamp(56px, 10vh, 120px) 0; }
+
+.section__grid {
+  display: grid;
+  gap: 28px 56px;
 }
 
-.section__heading {
-  font-family: var(--font-serif);
-  font-size: 1.6rem;
-  font-weight: 700;
-  margin-bottom: 16px;
+.section__title {
+  font-size: clamp(2.6rem, 5.4vw, 4rem);
+  line-height: 0.9;
 }
 
+/* wide screens: the heading stays in a left column while its section scrolls past */
+@media (min-width: 900px) {
+  .section__grid { grid-template-columns: 250px minmax(0, 1fr); }
+  .section__grid > .section__head {
+    position: sticky;
+    top: calc(var(--nav-h) + 32px);
+    align-self: start;
+  }
+}
+
+/* ---------- About ---------- */
 .about__text {
-  max-width: 640px;
-  font-size: 1.05rem;
-  line-height: 1.75;
+  font-size: clamp(1.5rem, 3.2vw, 2.55rem);
+  font-weight: 500;
+  line-height: 1.26;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
 }
 
-.about__text a {
-  color: var(--clr-accent);
-  text-underline-offset: 3px;
+/* The script wraps each word in a span and gives it a slice of the paragraph's way through the
+   window. The words are dim at first and light up in reading order while the page scrolls. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .about__text { view-timeline-name: --about; }
+    .about__text .w {
+      opacity: 0.22;
+      animation: word-on linear both;
+      animation-timeline: --about;
+    }
+    @keyframes word-on { to { opacity: 1; } }
+  }
 }
 
 /* ---------- Skills ---------- */
 .skills-list {
   list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 32px;
-  font-size: 1.05rem;
+  border-top: 1px solid var(--line);
+  font-size: clamp(1.9rem, 4vw, 3rem);
+  line-height: 1;
+}
+
+.skills-list li {
+  padding: 0.26em 0 0.2em;
+  border-bottom: 1px solid var(--line);
 }
 
 /* ---------- Projects ---------- */
-.group__heading {
-  font-size: 1.15rem;
-  font-weight: 600;
-  margin-top: 48px;
+.section--work .section__head { margin-bottom: clamp(28px, 5vh, 48px); }
+
+.group + .group { margin-top: clamp(56px, 9vh, 96px); }
+
+.group__head {
+  display: grid;
+  gap: 6px 56px;
+  margin-bottom: 24px;
 }
 
-.section__heading + .group__heading { margin-top: 8px; }
+@media (min-width: 900px) {
+  .group__head {
+    grid-template-columns: 250px minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+
+.group__heading {
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
 
 .group__note {
-  max-width: 640px;
-  margin-top: 4px;
-  color: var(--clr-text-muted);
+  max-width: 40em;
+  color: var(--muted);
 }
 
-.projects-grid {
+/* Deck: one panel per project */
+.deck {
+  list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 40px 24px;
-  margin-top: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
 }
 
-.project-card {
-  display: flex;
-  flex-direction: column;
+/* a grid of its own, so the panel inside fills the height of its row */
+.deck__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.work {
+  display: grid;
+  gap: 18px;
+  padding: 16px 16px 20px;
+  color: inherit;
   text-decoration: none;
-  border-radius: var(--radius);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  transition: border-color 0.2s ease;
 }
 
-.project-card__img {
+.work__img {
+  order: -1;
   width: 100%;
-  aspect-ratio: 16 / 9;
   height: auto;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
   object-position: top;
-  border-radius: var(--radius);
-  border: 1px solid var(--clr-line);
+  border-radius: 10px;
+  background: #0a0e1a;
 }
 
-.project-card__title {
+/* a small logo keeps its own size on its own background colour instead of being stretched */
+.work__img--logo {
+  object-fit: scale-down;
+  object-position: center;
+  background: #111827;
+}
+
+.work__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.work__no {
+  font-size: 0.9rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.work__title {
+  margin-top: 8px;
+  font-size: clamp(2.1rem, 4.2vw, 3.6rem);
+  line-height: 0.94;
+  text-wrap: balance;
+}
+
+.work__title [lang="zh"] {
+  margin-left: 0.4em;
+  font-family: var(--font-zh);
+  font-stretch: normal;
+  font-size: 0.5em;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.work__desc {
   margin-top: 12px;
-  font-family: var(--font-serif);
-  font-size: 1.2rem;
-  font-weight: 700;
-  line-height: 1.3;
-  text-underline-offset: 4px;
+  max-width: 36em;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--muted);
 }
 
-.project-card__title [lang="zh"] {
-  margin-left: 6px;
-  font-weight: 400;
-  color: var(--clr-text-muted);
+.work__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 18px;
+  font-weight: 600;
+  color: var(--accent);
 }
 
-.project-card:hover .project-card__title {
-  text-decoration: underline;
-  text-decoration-color: var(--clr-accent);
+.work__go svg {
+  flex: none;
+  transition: transform 0.2s ease;
 }
 
-.project-card__desc {
-  margin-top: 4px;
-  font-size: 0.95rem;
-  line-height: 1.55;
-  color: var(--clr-text-muted);
+.work:hover { border-color: rgba(138 182 255 / 0.6); }
+.work:hover .work__go svg { transform: translateX(4px); }
+
+@media (min-width: 900px) {
+  /* every panel of a list gets the height of the tallest one, so the pile has even edges */
+  .deck { grid-auto-rows: 1fr; }
+  .work {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 40px;
+    padding: 26px 26px 26px 34px;
+  }
+  .work__img { order: 0; align-self: center; }
+  .work__text { padding: 6px 0; }
+}
+
+/* Wide and tall enough windows: each panel stops under the bar, a little lower than the panel
+   before it, and the next panel slides over it. The panels of a list pile up like a deck of cards. */
+@media (min-width: 900px) and (min-height: 540px) {
+  .deck__item {
+    position: sticky;
+    top: calc(var(--nav-h) + 20px + var(--i) * 10px);
+  }
+  /* a panel reached with the keyboard comes to the top of the pile, so its outline can be seen */
+  .deck__item:has(:focus-visible) { z-index: 1; }
+}
+
+/* Where the browser can drive an animation by the scroll position, a panel also steps back
+   (smaller, darker) while the next panel slides over it. The script names the timelines.
+   The step back follows the top edge of the next panel: it starts when that edge is 250px below
+   the top edge of the resting panel, and it ends 240px later, when the next panel rests too. */
+@supports (animation-timeline: view()) and (timeline-scope: --a) {
+  @media (min-width: 900px) and (min-height: 540px) and (prefers-reduced-motion: no-preference) {
+    /* the starting line, measured from the top of the window: bar + 20px + 10px for each panel before + 250px */
+    .deck__item { view-timeline-inset: auto calc(100% - (var(--nav-h) + 260px + var(--i) * 10px)); }
+    .deck__item:not(:last-child) > .work {
+      transform-origin: 50% 0;
+      animation: deck-back linear both;
+      animation-range: entry-crossing 0% entry-crossing 240px;
+    }
+    .deck__item:has(:focus-visible) > .work { animation: none; }
+    @keyframes deck-back {
+      to {
+        transform: scale(calc(1 - (var(--n) - 1 - var(--i)) * 0.012));
+        filter: brightness(0.8);
+      }
+    }
+  }
 }
 
 /* ---------- Contact ---------- */
-.site-footer {
-  padding-top: 16px;
-  padding-bottom: 48px;
+.site-footer { padding: clamp(56px, 10vh, 120px) 0 28px; }
+
+.contact__mail {
+  display: inline-block;
+  font-size: clamp(2.3rem, 8.6vw, 6.6rem);
+  line-height: 1;
+  text-transform: none;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color 0.2s ease;
 }
 
-/* Divider drawn inside the padding so it matches the content width */
-.site-footer::before {
-  content: '';
-  display: block;
-  margin-bottom: 40px;
-  border-top: 1px solid var(--clr-line);
-}
+.contact__mail:hover { color: var(--accent); }
 
-.site-footer__links {
+.contact__links {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
   gap: 8px 32px;
-  font-size: 1.05rem;
+  margin-top: 28px;
+  font-size: 1.1rem;
 }
 
-.site-footer__link {
+.contact__link {
   display: inline-block;
   padding: 4px 0;
-  color: var(--clr-accent);
-  text-underline-offset: 4px;
+  color: var(--accent);
+  text-underline-offset: 5px;
 }
 
-.site-footer__link:hover { color: var(--clr-text); }
+.contact__link:hover { color: var(--text); }
 
 .site-footer__copy {
-  margin-top: 32px;
+  margin-top: clamp(56px, 10vh, 112px);
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
   font-size: 0.85rem;
-  color: var(--clr-text-muted);
+  color: var(--muted);
 }
 
 /* ---------- Small screens ---------- */
-@media (max-width: 600px) {
-  .container { padding: 0 16px; }
-  .nav-link { padding: 8px 10px; }
-  .nav-link:first-child { margin-left: -10px; }
-  .intro { gap: 16px; padding-top: 40px; }
-  .intro__avatar { width: 72px; height: 72px; }
-  .section { padding-top: 28px; padding-bottom: 28px; }
+/* the two words of the name go on two lines, so each can be larger */
+@media (max-width: 640px) {
+  .hero__line { display: block; }
+}
+
+@media (max-width: 560px) {
+  .site-nav__name { display: none; }
+  .site-nav__links { margin-left: -12px; margin-right: 0; }
+  .hero__row { flex-direction: column; align-items: flex-start; }
 }

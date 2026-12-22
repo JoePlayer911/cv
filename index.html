@@ -8,85 +8,131 @@
   <meta property="og:title" content="Jonathan Ie — Portfolio" />
   <meta property="og:description" content="Vocabulary games for HSK Chinese and TOEIC English, a website for Logic Computer, and a few AI experiments." />
   <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#080b14" />
   <link rel="icon" href="favicon.ico" />
+  <link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="index.css" />
+  <script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
 
   <!-- Navigation -->
-  <nav class="site-nav" id="site-nav">
+  <nav class="site-nav" id="site-nav" aria-label="Sections">
     <div class="container">
-      <a href="#about" class="nav-link active">About</a>
-      <a href="#skills" class="nav-link">Skills</a>
-      <a href="#projects" class="nav-link">Projects</a>
-      <a href="#contact" class="nav-link">Contact</a>
+      <a href="#hero" class="site-nav__name">Jonathan Ie</a>
+      <div class="site-nav__links">
+        <a href="#about" class="nav-link">About</a>
+        <a href="#skills" class="nav-link">Skills</a>
+        <a href="#projects" class="nav-link">Projects</a>
+        <a href="#contact" class="nav-link">Contact</a>
+      </div>
     </div>
   </nav>
 
-  <!-- Intro -->
-  <header class="intro container" id="hero">
-    <img
-        src="https://blogger.googleusercontent.com/img/a/AVvXsEhVThgOKLTwzOXak-YslJPsA5hUm2ZH3lNFNWf8XeIZl66VkKPD-9o0esq65G52gtTphTuYP6srRJaQYjaQq_bWAwL_ZB24T2fY9Rt4dEskkTdtdQOHj3McYLTqvCMWpft-Hp5bb521em3H_mQHKC7tQH3EWkYRW5hhsKsPvz0Kj38uU0K7dtFpE4DoOuM"
-      alt="Jonathan Ie"
-      class="intro__avatar"
-      width="96"
-      height="96"
-    />
-    <div>
-      <h1 class="intro__name">Jonathan Ie</h1>
-      <p class="intro__role">Software developer, AI enthusiast</p>
-      <a href="#projects" class="intro__link">See my projects</a>
+  <!-- Intro. The lines behind the name are a small flow simulation; the script at the end of the page draws it. -->
+  <header class="hero" id="hero">
+    <canvas class="hero__flow" id="flow" aria-hidden="true"></canvas>
+    <div class="hero__inner container">
+      <h1 class="hero__name" id="hero-name"><span class="hero__fit" id="hero-fit"><span class="hero__line">Jonathan<i class="hero__base" aria-hidden="true"></i></span> <span class="hero__line">Ie<i class="hero__base" aria-hidden="true"></i></span></span></h1>
+      <div class="hero__row">
+        <div class="hero__who">
+          <span class="hero__photo">
+            <img
+              src="https://blogger.googleusercontent.com/img/a/AVvXsEhVThgOKLTwzOXak-YslJPsA5hUm2ZH3lNFNWf8XeIZl66VkKPD-9o0esq65G52gtTphTuYP6srRJaQYjaQq_bWAwL_ZB24T2fY9Rt4dEskkTdtdQOHj3McYLTqvCMWpft-Hp5bb521em3H_mQHKC7tQH3EWkYRW5hhsKsPvz0Kj38uU0K7dtFpE4DoOuM"
+              alt="Jonathan Ie"
+              width="64"
+              height="64"
+            />
+          </span>
+          <p class="hero__role">Software developer, AI enthusiast</p>
+        </div>
+        <a href="#projects" class="hero__link">See my projects
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2.5v11M3.5 9 8 13.5 12.5 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
     </div>
   </header>
 
   <main>
     <!-- About -->
-    <section class="section container" id="about">
-      <h2 class="section__heading">About</h2>
-      <p class="about__text">
-        I'm Jonathan. Most of what's here is vocabulary games I built for
-        learning Chinese for the HSK and English for the TOEIC. I also made
-        the website for my dad's computer store, Logic Computer.
-      </p>
+    <section class="section" id="about">
+      <div class="container section__grid">
+        <div class="section__head">
+          <h2 class="section__title">About</h2>
+        </div>
+        <div class="section__body">
+          <p class="about__text" id="about-text">
+            I'm Jonathan. Most of what's here is vocabulary games I built for
+            learning Chinese for the HSK and English for the TOEIC. I also made
+            the website for my dad's computer store, Logic Computer.
+          </p>
+        </div>
+      </div>
     </section>
 
     <!-- Skills -->
-    <section class="section container" id="skills">
-      <h2 class="section__heading">Skills</h2>
-      <ul class="skills-list" id="skills-grid">
-        <!-- Injected by JS -->
-      </ul>
+    <section class="section" id="skills">
+      <div class="container section__grid">
+        <div class="section__head">
+          <h2 class="section__title">Skills</h2>
+        </div>
+        <div class="section__body">
+          <ul class="skills-list" id="skills-grid">
+            <!-- Injected by JS -->
+          </ul>
+        </div>
+      </div>
     </section>
 
     <!-- Projects -->
-    <section class="section container" id="projects">
-      <h2 class="section__heading">Projects</h2>
+    <section class="section section--work" id="projects">
+      <div class="container">
+        <div class="section__head">
+          <h2 class="section__title">Projects</h2>
+        </div>
 
-      <h3 class="group__heading">Vocabulary games</h3>
-      <p class="group__note">
-        Every game has an HSK Chinese mode and a TOEIC English mode. You can
-        also paste a Google Sheet link to play with your own word list.
-      </p>
-      <div class="projects-grid" id="projects-grid">
-        <!-- Injected by JS -->
-      </div>
+        <div class="group">
+          <div class="group__head">
+            <h3 class="group__heading">Vocabulary games</h3>
+            <p class="group__note">
+              Every game has an HSK Chinese mode and a TOEIC English mode. You can
+              also paste a Google Sheet link to play with your own word list.
+            </p>
+          </div>
+          <ol class="deck" id="projects-grid">
+            <!-- Injected by JS -->
+          </ol>
+        </div>
 
-      <h3 class="group__heading">Other work</h3>
-      <div class="projects-grid" id="other-grid">
-        <!-- Injected by JS -->
+        <div class="group">
+          <div class="group__head">
+            <h3 class="group__heading">Other work</h3>
+          </div>
+          <ol class="deck" id="other-grid">
+            <!-- Injected by JS -->
+          </ol>
+        </div>
       </div>
     </section>
   </main>
 
   <!-- Footer / Contact -->
-  <footer class="site-footer container" id="contact">
-    <h2 class="section__heading">Contact</h2>
-    <ul class="site-footer__links">
-      <li><a href="mailto:jnthnie@gmail.com" class="site-footer__link">jnthnie@gmail.com</a></li>
-      <li><a href="https://www.linkedin.com/in/jonathan-ie/" target="_blank" rel="noopener noreferrer" class="site-footer__link">LinkedIn</a></li>
-      <li><a href="https://github.com/JoePlayer911" target="_blank" rel="noopener noreferrer" class="site-footer__link">GitHub</a></li>
-    </ul>
-    <p class="site-footer__copy">© 2026 Jonathan Ie</p>
+  <footer class="site-footer" id="contact">
+    <div class="container section__grid">
+      <div class="section__head">
+        <h2 class="section__title">Contact</h2>
+      </div>
+      <div class="section__body">
+        <a href="mailto:jnthnie@gmail.com" class="contact__mail">jnthnie@gmail.com</a>
+        <ul class="contact__links">
+          <li><a href="https://www.linkedin.com/in/jonathan-ie/" target="_blank" rel="noopener noreferrer" class="contact__link">LinkedIn</a></li>
+          <li><a href="https://github.com/JoePlayer911" target="_blank" rel="noopener noreferrer" class="contact__link">GitHub</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="container">
+      <p class="site-footer__copy">© 2026 Jonathan Ie</p>
+    </div>
   </footer>
 
   <script>
@@ -145,14 +191,20 @@
         url: 'https://joeplayer911.github.io/logic-computer/',
         thumbnail: 'https://blogger.googleusercontent.com/img/a/AVvXsEhAxdXWFWrI-OVrle66Kxhei58tHfzIKWBp-Bjg6bgZSlhC0QHofrDQes7svNpmq_KIbESkv8K1e4zW-__SxzxouVx3483vVg7CadZwVISi-aH6O_dfYn1vw4bbjw1FOdioBLNwAQxJ1XQH9KPqw-bSFKAYixJp0qZTYDZ2DEadqbPh74qTzW-Hgpt3wiU',
         description: "Yeah, it's for my dearest Dad. His store deserves more.",
+        action: 'Visit the site',
+        logo: true,
       },
       {
         title: 'Talk to Haru',
         url: 'gemini.html',
         thumbnail: 'assets/gemini-card.svg',
         description: 'A Live2D character you can talk to by text or voice. LLM7 writes her replies, and she reads them aloud with your browser voice or an ElevenLabs voice.',
+        action: 'Open the chat',
       },
     ];
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const touch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
 
     /* ── Render Skills ───────────────────────────────────── */
 
@@ -165,36 +217,75 @@
 
     /* ── Render Projects ─────────────────────────────────── */
 
+    const ARROW = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const ARROW_OUT = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
     // "Inkbridge 墨桥" -> English name, then the Chinese name set apart
     function titleHtml(title) {
       const m = title.match(/^(.*?)\s+([\u3400-\u9fff]+)$/);
       return m ? `${m[1]}<span lang="zh">${m[2]}</span>` : title;
     }
 
-    function renderProjectCards(grid, list) {
-      list.forEach(project => {
+    // One panel per project. On a wide screen the panels of a list stack like a deck of cards while
+    // the page scrolls (see "Deck" in index.css). Each panel names its own scroll timeline, and the
+    // panel before it follows that timeline, so a panel steps back when the next one arrives.
+    function renderDeck(deck, list, prefix) {
+      const names = list.map((_, i) => `--${prefix}-${i}`);
+      list.forEach((project, i) => {
         const isExternal = project.url.startsWith('http');
-        const card = document.createElement('a');
-        card.className = 'project-card';
-        card.href = project.url;
+        const item = document.createElement('li');
+        item.className = 'deck__item';
+        item.style.setProperty('--i', i);
+        item.style.setProperty('view-timeline-name', names[i]);
+
+        const work = document.createElement('a');
+        work.className = 'work';
+        work.href = project.url;
         if (isExternal) {
-          card.target = '_blank';
-          card.rel = 'noopener noreferrer';
+          work.target = '_blank';
+          work.rel = 'noopener noreferrer';
         }
-        card.innerHTML = `
-          <img class="project-card__img" src="${project.thumbnail}" alt="" loading="lazy" width="640" height="360" />
-          <h4 class="project-card__title">${titleHtml(project.title)}</h4>
-          <p class="project-card__desc">${project.description}</p>
+        if (i < list.length - 1) work.style.setProperty('animation-timeline', names[i + 1]);
+        work.innerHTML = `
+          <div class="work__text">
+            <span class="work__no">${i + 1} / ${list.length}</span>
+            <h4 class="work__title">${titleHtml(project.title)}</h4>
+            <p class="work__desc">${project.description}</p>
+            <span class="work__go">${project.action || 'Play the game'}${isExternal ? ARROW_OUT : ARROW}</span>
+          </div>
+          <img class="work__img${project.logo ? ' work__img--logo' : ''}" src="${project.thumbnail}" alt="" loading="lazy" width="640" height="360" />
         `;
-        grid.appendChild(card);
+        item.appendChild(work);
+        deck.appendChild(item);
+      });
+      deck.style.setProperty('--n', list.length);
+      deck.style.setProperty('timeline-scope', names.join(', '));
+    }
+
+    renderDeck(document.getElementById('projects-grid'), games, 'game');
+    renderDeck(document.getElementById('other-grid'), projects, 'other');
+
+    /* ── About: the words light up one after another while the paragraph scrolls up ── */
+
+    const aboutText = document.getElementById('about-text');
+    if (aboutText && !aboutText.children.length) {
+      const words = aboutText.textContent.trim().split(/\s+/);
+      aboutText.textContent = '';
+      words.forEach((word, i) => {
+        const span = document.createElement('span');
+        span.className = 'w';
+        span.textContent = word;
+        // the part of the paragraph's way through the window where this word lights up
+        const from = 14 + 28 * i / words.length;
+        span.style.setProperty('animation-range', `cover ${from.toFixed(1)}% cover ${(from + 8).toFixed(1)}%`);
+        aboutText.appendChild(span);
+        if (i < words.length - 1) aboutText.appendChild(document.createTextNode(' '));
       });
     }
 
-    renderProjectCards(document.getElementById('projects-grid'), games);
-    renderProjectCards(document.getElementById('other-grid'), projects);
+    /* ── Navigation ──────────────────────────────────────── */
 
-    /* ── Active Nav Highlight ────────────────────────────── */
-
+    const nav = document.getElementById('site-nav');
     const navLinks = document.querySelectorAll('.nav-link');
     const sectionRefs = document.querySelectorAll('section[id], header[id], footer[id]');
 
@@ -213,6 +304,442 @@
     );
 
     sectionRefs.forEach(sec => navObserver.observe(sec));
+
+    // the small name in the bar appears once the large name has left the window
+    const nameEl = document.getElementById('hero-name');
+    new IntersectionObserver(
+      (entries) => nav.classList.toggle('is-past-hero', !entries[entries.length - 1].isIntersecting)
+    ).observe(nameEl);
+
+    /* ── Flow field ──────────────────────────────────────── */
+    // The lines behind the name are particles in a flow. The flow comes from a stream function
+    // psi(x, y, time): the velocity is (d psi / dy, -d psi / dx), so nothing piles up and nothing
+    // thins out. Far from any body, psi is a steady drift to the right plus slow noise.
+    // A body (the name, the pointer) holds psi constant along its edge, so the flow goes around it,
+    // like water around a stone. For a round body this is the textbook flow past a cylinder.
+
+    /* flow:start */
+    function createFlow(seed) {
+      const POINTS = 16;                        // trail points kept per particle
+      const STRIDE = 6;                         // frames between two trail points
+      const BANDS = 5;                          // a trail fades from head to tail in 5 steps
+      const PER_BAND = (POINTS - 1) / BANDS;
+      const ALPHA = [0.72, 0.5, 0.32, 0.18, 0.08];
+      const DRIFT = 1.05;                       // pixels per frame, far from any body
+      const TOP_SPEED = DRIFT * 4;
+
+      // seeded random numbers, so a test can repeat a run
+      let state = seed >>> 0;
+      function random() {
+        state = (state + 0x6D2B79F5) | 0;
+        let t = Math.imul(state ^ (state >>> 15), 1 | state);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+
+      // Perlin noise in three dimensions: two for the place, one for time
+      const perm = new Uint8Array(512);
+      (function () {
+        const p = new Uint8Array(256);
+        for (let i = 0; i < 256; i++) p[i] = i;
+        for (let i = 255; i > 0; i--) {
+          const j = Math.floor(random() * (i + 1));
+          const t = p[i]; p[i] = p[j]; p[j] = t;
+        }
+        for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+      })();
+      function fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+      function grad(hash, x, y, z) {
+        const h = hash & 15;
+        const u = h < 8 ? x : y;
+        const v = h < 4 ? y : (h === 12 || h === 14 ? x : z);
+        return ((h & 1) ? -u : u) + ((h & 2) ? -v : v);
+      }
+      function noise(x, y, z) {
+        const xf = Math.floor(x), yf = Math.floor(y), zf = Math.floor(z);
+        const X = xf & 255, Y = yf & 255, Z = zf & 255;
+        x -= xf; y -= yf; z -= zf;
+        const u = fade(x), v = fade(y), w = fade(z);
+        const A = perm[X] + Y, AA = perm[A] + Z, AB = perm[A + 1] + Z;
+        const B = perm[X + 1] + Y, BA = perm[B] + Z, BB = perm[B + 1] + Z;
+        const x1 = grad(perm[AA], x, y, z), x2 = grad(perm[BA], x - 1, y, z);
+        const x3 = grad(perm[AB], x, y - 1, z), x4 = grad(perm[BB], x - 1, y - 1, z);
+        const x5 = grad(perm[AA + 1], x, y, z - 1), x6 = grad(perm[BA + 1], x - 1, y, z - 1);
+        const x7 = grad(perm[AB + 1], x, y - 1, z - 1), x8 = grad(perm[BB + 1], x - 1, y - 1, z - 1);
+        const low = x1 + u * (x2 - x1) + v * ((x3 + u * (x4 - x3)) - (x1 + u * (x2 - x1)));
+        const high = x5 + u * (x6 - x5) + v * ((x7 + u * (x8 - x7)) - (x5 + u * (x6 - x5)));
+        return low + w * (high - low);
+      }
+
+      let W = 0, H = 0, N = 0;
+      let px = new Float32Array(0), py = px, pace = px, life = px, dying = px, trail = px;
+      let len = new Uint8Array(0), stale = len;   // stale: trail points added since the particle stopped
+      let head = 0, sinceCommit = 0, time = random() * 40;
+      let k1 = 0, k2 = 0, a1 = 0, a2 = 0;        // scale and strength of the two layers of noise
+      let named = [];                            // bodies the page gave: the name
+      let all = [];                              // bodies of this frame: named, then the pointer
+      // sharp: the body turns the flow exactly like a cylinder. The name uses a gentler rule, which keeps the flow next to it slow.
+      const pointer = { cx: 0, cy: 0, bx: 0, by: 0, r: 0, a: 0, c: 0, sharp: true, tx: 0, ty: 0, full: 60, on: false };
+      let vx = 0, vy = 0;
+
+      // psi without any body
+      function free(x, y) {
+        return DRIFT * y + a1 * noise(x * k1, y * k1, time) + a2 * noise(x * k2 + 31.4, y * k2 + 17.7, time * 1.6 + 9.1);
+      }
+
+      // distance from (x, y) to the edge of a body: positive outside, negative inside.
+      // A body is a box with round corners; a circle is a box of size zero with a corner radius.
+      function distance(b, x, y) {
+        const ax = Math.abs(x - b.cx) - b.bx, ay = Math.abs(y - b.cy) - b.by;
+        if (ax > 0 && ay > 0) return Math.sqrt(ax * ax + ay * ay) - b.r;
+        return (ax > ay ? ax : ay) - b.r;
+      }
+
+      // psi at (x, y) with the first `count` bodies in place
+      function value(x, y, count) {
+        let psi = free(x, y);
+        for (let k = 0; k < count; k++) {
+          const b = all[k];
+          const d = distance(b, x, y);
+          const q = d > 0 ? b.a / (b.a + d) : 1;
+          psi = (psi - b.c) * (1 - (b.sharp ? q * q : q)) + b.c;
+        }
+        return psi;
+      }
+
+      // sets vx and vy for the place (x, y); answers false inside a body
+      function velocity(x, y) {
+        const here = free(x, y);
+        let gx = free(x + 1, y) - here;          // slope of psi, one pixel to the right and one down
+        let gy = free(x, y + 1) - here;
+        let psi = here;
+        for (let k = 0; k < all.length; k++) {
+          const b = all[k];
+          const qx = x - b.cx, qy = y - b.cy;
+          const ax = Math.abs(qx) - b.bx, ay = Math.abs(qy) - b.by;
+          let d, nx, ny;                         // distance to the edge and the direction away from it
+          if (ax > 0 && ay > 0) {
+            const l = Math.sqrt(ax * ax + ay * ay);
+            d = l - b.r; nx = (qx < 0 ? -ax : ax) / l; ny = (qy < 0 ? -ay : ay) / l;
+          } else if (ax > ay) {
+            d = ax - b.r; nx = qx < 0 ? -1 : 1; ny = 0;
+          } else {
+            d = ay - b.r; nx = 0; ny = qy < 0 ? -1 : 1;
+          }
+          if (d <= 0) return false;
+          const q = b.a / (b.a + d);
+          const fall = b.sharp ? q * q : q;
+          const m = 1 - fall;                    // 0 on the edge, 1 far away
+          const dm = (b.sharp ? 2 : 1) * fall / (b.a + d);
+          const rel = psi - b.c;
+          gx = m * gx + rel * dm * nx;
+          gy = m * gy + rel * dm * ny;
+          psi = rel * m + b.c;
+        }
+        vx = gy; vy = -gx;
+        const s = vx * vx + vy * vy;
+        if (s > TOP_SPEED * TOP_SPEED) { const f = TOP_SPEED / Math.sqrt(s); vx *= f; vy *= f; }
+        return true;
+      }
+
+      function mark(i) {
+        const o = (i * POINTS + head) * 2;
+        trail[o] = px[i]; trail[o + 1] = py[i];
+      }
+
+      function spawn(i) {
+        let x = 0, y = 0;
+        for (let tries = 0; tries < 12; tries++) {
+          x = -40 + random() * (W + 80); y = -40 + random() * (H + 80);
+          let inside = false;
+          for (let k = 0; k < all.length; k++) if (distance(all[k], x, y) <= 0) inside = true;
+          if (!inside) break;
+        }
+        px[i] = x; py[i] = y;
+        life[i] = 220 + random() * 460;
+        dying[i] = 0;
+        stale[i] = 0;
+        len[i] = 1;
+        mark(i);
+      }
+
+      function populate(count) {
+        N = count;
+        px = new Float32Array(N); py = new Float32Array(N); pace = new Float32Array(N);
+        life = new Float32Array(N); dying = new Float32Array(N); len = new Uint8Array(N); stale = new Uint8Array(N);
+        trail = new Float32Array(N * POINTS * 2);
+        for (let i = 0; i < N; i++) { pace[i] = 0.7 + random() * 0.6; spawn(i); }
+      }
+
+      return {
+        get count() { return N; },
+
+        resize(w, h, count) {
+          count = Math.max(1, Math.round(count));
+          const same = Math.abs(w - W) < 2 && Math.abs(h - H) < 2 && count === N;
+          W = w; H = h;
+          const size = Math.max(190, Math.min(380, w * 0.24));   // width of one swirl, in pixels
+          k1 = 1 / size; k2 = 2.4 / size;
+          a1 = 0.46 * DRIFT * size; a2 = 0.13 * DRIFT * size;
+          pointer.full = Math.max(38, Math.min(72, w * 0.045));
+          if (!same) populate(count);
+        },
+
+        setCount(count) {
+          count = Math.max(1, Math.round(count));
+          if (count < N) N = count; else if (count > N) populate(count);
+        },
+
+        // rects: { x0, y0, x1, y1 } in canvas pixels; each becomes a body with fully round ends
+        setBodies(rects) {
+          named = [];
+          rects.forEach((rect) => {
+            const hx = (rect.x1 - rect.x0) / 2, hy = (rect.y1 - rect.y0) / 2;
+            if (!(hx > 0 && hy > 0)) return;
+            const r = Math.min(hx, hy);
+            named.push({ cx: (rect.x0 + rect.x1) / 2, cy: (rect.y0 + rect.y1) / 2, bx: hx - r, by: hy - r, r, a: r, c: 0, sharp: false });
+          });
+        },
+
+        pointerAt(x, y) {
+          if (!pointer.on && pointer.r < 2) { pointer.cx = x; pointer.cy = y; }
+          pointer.tx = x; pointer.ty = y; pointer.on = true;
+        },
+
+        pointerOff() { pointer.on = false; },
+
+        // dt: time since the last step, in frames of 1/60 second
+        step(dt) {
+          time += dt * 0.0013;
+
+          // the pointer is a round body: it grows when the pointer comes in and shrinks when it leaves
+          if (pointer.on) {
+            const k = 1 - Math.pow(0.78, dt);
+            pointer.cx += (pointer.tx - pointer.cx) * k;
+            pointer.cy += (pointer.ty - pointer.cy) * k;
+          }
+          pointer.r += ((pointer.on ? pointer.full : 0) - pointer.r) * (1 - Math.pow(0.9, dt));
+          pointer.a = pointer.r;
+          all = named.slice();
+          if (pointer.r > 2) all.push(pointer);
+          for (let k = 0; k < all.length; k++) all[k].c = value(all[k].cx, all[k].cy, k);
+
+          let commit = false;
+          sinceCommit += dt;
+          if (sinceCommit >= STRIDE) { sinceCommit = 0; commit = true; head = (head + 1) % POINTS; }
+
+          for (let i = 0; i < N; i++) {
+            if (commit && len[i] < POINTS) len[i]++;
+            if (dying[i] > 0) {                  // an old particle stands still while its trail runs out
+              if (commit) stale[i]++;
+              dying[i] -= dt;
+              if (dying[i] <= 0) spawn(i); else mark(i);
+              continue;
+            }
+            if (!velocity(px[i], py[i])) { spawn(i); continue; }
+            px[i] += vx * pace[i] * dt;
+            py[i] += vy * pace[i] * dt;
+            if (px[i] > W + 100 || px[i] < -100 || py[i] < -100 || py[i] > H + 100) { spawn(i); continue; }
+            mark(i);
+            life[i] -= dt;
+            if (life[i] <= 0) dying[i] = POINTS * STRIDE;
+          }
+        },
+
+        // runs the flow without drawing, so a still picture has full trails
+        settle(steps) { for (let k = 0; k < steps; k++) this.step(2); },
+
+        draw(ctx) {
+          ctx.clearRect(0, 0, W, H);
+          ctx.lineCap = 'butt';
+          ctx.lineJoin = 'round';
+          for (let kind = 0; kind < 2; kind++) {   // kind 1: one particle in four, brighter and thicker
+            ctx.strokeStyle = kind ? '#e4ecff' : '#8eaeea';
+            ctx.lineWidth = kind ? 1.3 : 1;
+            for (let band = 0; band < BANDS; band++) {
+              const first = band * PER_BAND, last = first + PER_BAND;
+              ctx.globalAlpha = ALPHA[band] * (kind ? 1 : 0.7);
+              ctx.beginPath();
+              for (let i = 0; i < N; i++) {
+                if (((i & 3) === 0) !== (kind === 1)) continue;
+                const segments = len[i] - 1;
+                const from = stale[i] > first ? stale[i] : first;
+                const end = segments < last ? segments : last;
+                if (from >= end) continue;
+                const o = i * POINTS;
+                let s = (head - from + POINTS) % POINTS;
+                ctx.moveTo(trail[(o + s) * 2], trail[(o + s) * 2 + 1]);
+                for (let j = from + 1; j <= end; j++) {
+                  s = (head - j + POINTS) % POINTS;
+                  ctx.lineTo(trail[(o + s) * 2], trail[(o + s) * 2 + 1]);
+                }
+              }
+              ctx.stroke();
+            }
+          }
+          ctx.globalAlpha = 1;
+        },
+      };
+    }
+    /* flow:end */
+
+    /* ── Hero: fit the name to the width, then run the flow around it ── */
+
+    (function () {
+      const hero = document.getElementById('hero');
+      const fitEl = document.getElementById('hero-fit');
+      const canvas = document.getElementById('flow');
+      if (!hero || !nameEl || !fitEl) return;
+      const lineEls = Array.from(nameEl.querySelectorAll('.hero__line'));
+      const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
+      const flow = ctx ? createFlow(Math.floor(Math.random() * 4294967296)) : null;
+
+      const LINE = 0.84;    // line height of the name, as in index.css
+      const CAP = 0.687;    // height of a capital letter in Archivo, as a share of the font size
+
+      // on a narrow screen the stylesheet puts the two words on two lines
+      function stacked() {
+        return lineEls.length > 1 && getComputedStyle(lineEls[0]).display === 'block';
+      }
+
+      // The name takes the full width of the page column, up to 46% of the height of the hero.
+      function fitName() {
+        const room = nameEl.clientWidth;
+        if (!room) return;
+        nameEl.style.fontSize = '100px';
+        const wide = fitEl.getBoundingClientRect().width;
+        if (!wide) { nameEl.style.fontSize = ''; return; }
+        const lines = stacked() ? lineEls.length : 1;
+        const size = Math.min(100 * room / wide, hero.clientHeight * 0.46 / (lines * LINE));
+        nameEl.style.fontSize = (Math.floor(size * 10) / 10) + 'px';
+      }
+      nameEl.classList.add('is-fit');             // from here on the name stays on one line per word group
+
+      // the body of each line of the name, in canvas pixels: from the top of the capitals to the baseline, plus a margin
+      function nameBodies() {
+        const box = canvas.getBoundingClientRect();
+        const size = parseFloat(getComputedStyle(nameEl).fontSize) || 0;
+        if (!size) return [];
+        const pad = size * 0.13;
+        const two = stacked();
+        return (two ? lineEls : [fitEl]).map((el) => {
+          const rect = el.getBoundingClientRect();
+          const base = (two ? el : lineEls[0]).querySelector('.hero__base');
+          const baseline = base ? base.getBoundingClientRect().bottom : rect.bottom - size * 0.1;
+          return {
+            x0: rect.left - box.left - pad * 1.3,
+            x1: rect.right - box.left + pad * 1.3,
+            y0: baseline - size * CAP - pad - box.top,
+            y1: baseline + pad - box.top,
+          };
+        });
+      }
+
+      // number of particles for a hero of w by h pixels; each cut for a slow device takes 30% off
+      let cuts = 0;
+      function particles(w, h) {
+        const full = touch ? Math.max(320, Math.min(900, w * h / 620)) : Math.max(500, Math.min(2400, w * h / 700));
+        return Math.max(240, Math.round(full * Math.pow(0.7, cuts)));
+      }
+
+      function still() {                          // one picture for people who asked for less motion
+        flow.settle(64);
+        flow.draw(ctx);
+        canvas.classList.add('is-on');
+      }
+
+      function layout() {
+        fitName();
+        if (!flow) return;
+        const w = hero.clientWidth, h = hero.clientHeight;
+        if (!w || !h) return;
+        // sharp on a dense screen, but never more than about 3 million pixels
+        const ratio = Math.max(1, Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2, Math.sqrt(3e6 / (w * h))));
+        const cw = Math.round(w * ratio), ch = Math.round(h * ratio);
+        if (canvas.width !== cw || canvas.height !== ch) {
+          canvas.width = cw;
+          canvas.height = ch;
+          ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        }
+        flow.resize(w, h, particles(w, h));
+        flow.setBodies(nameBodies());
+        if (reduceMotion.matches) still();
+      }
+
+      /* drawing loop: runs only while the hero is in the window and the tab is visible */
+      let frameId = 0, last = 0, inView = false;
+      let slowSum = 0, slowFrames = 0;
+
+      function wanted() { return flow && inView && !document.hidden && !reduceMotion.matches; }
+
+      function frame(now) {
+        frameId = 0;
+        if (!wanted()) return;
+        frameId = requestAnimationFrame(frame);
+        const gap = now - last;
+        if (gap < (touch ? 31 : 12)) return;      // 30 pictures a second on a phone, 60 to 80 on a computer
+        last = now;
+        flow.step(Math.min(gap / 16.667, 3));
+        flow.draw(ctx);
+        canvas.classList.add('is-on');
+
+        // when the device cannot keep up, use fewer particles (at most three times)
+        if (cuts < 3 && gap < 250) {
+          slowSum += gap; slowFrames++;
+          if (slowFrames >= 90) {
+            if (slowSum / slowFrames > (touch ? 44 : 24)) { cuts++; flow.setCount(particles(hero.clientWidth, hero.clientHeight)); }
+            slowSum = 0; slowFrames = 0;
+          }
+        }
+      }
+
+      function sync() {
+        if (wanted() && !frameId) { last = performance.now(); frameId = requestAnimationFrame(frame); }
+      }
+
+      let pending = 0;
+      function relayout() {
+        cancelAnimationFrame(pending);
+        pending = requestAnimationFrame(() => { layout(); sync(); });
+      }
+
+      layout();
+      // The web font arrives after the first layout and changes the width of the name,
+      // so the name is fitted again whenever the hero or the name changes size.
+      if (window.ResizeObserver) {
+        const watcher = new ResizeObserver(relayout);
+        watcher.observe(hero);
+        watcher.observe(fitEl);
+      } else {
+        window.addEventListener('resize', relayout);
+      }
+
+      // show the name when its font is there, or after 1.5 seconds with the fallback font
+      const show = () => nameEl.classList.add('is-ready');
+      if (document.fonts && document.fonts.load) {
+        document.fonts.load('700 100px Archivo').then(() => { layout(); show(); }, show);
+      }
+      setTimeout(show, 1500);
+
+      if (!flow) return;
+
+      new IntersectionObserver((entries) => {
+        inView = entries[entries.length - 1].isIntersecting;
+        sync();
+      }).observe(hero);
+      document.addEventListener('visibilitychange', sync);
+      if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', () => { if (reduceMotion.matches) still(); else sync(); });
+
+      // a mouse or pen moves a round body through the flow; a finger scrolls the page instead
+      if (!touch) {
+        hero.addEventListener('pointermove', (event) => {
+          if (event.pointerType === 'touch') return;
+          const box = canvas.getBoundingClientRect();
+          flow.pointerAt(event.clientX - box.left, event.clientY - box.top);
+        });
+        hero.addEventListener('pointerleave', () => flow.pointerOff());
+      }
+    })();
   </script>
 
 </body>
