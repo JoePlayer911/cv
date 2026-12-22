@@ -25,68 +25,97 @@
 
   <!-- Intro -->
   <header class="intro container" id="hero">
-    <img
+    <div class="intro__who">
+      <img
         src="https://blogger.googleusercontent.com/img/a/AVvXsEhVThgOKLTwzOXak-YslJPsA5hUm2ZH3lNFNWf8XeIZl66VkKPD-9o0esq65G52gtTphTuYP6srRJaQYjaQq_bWAwL_ZB24T2fY9Rt4dEskkTdtdQOHj3McYLTqvCMWpft-Hp5bb521em3H_mQHKC7tQH3EWkYRW5hhsKsPvz0Kj38uU0K7dtFpE4DoOuM"
-      alt="Jonathan Ie"
-      class="intro__avatar"
-      width="96"
-      height="96"
-    />
-    <div>
-      <h1 class="intro__name">Jonathan Ie</h1>
-      <p class="intro__role">Software developer, AI enthusiast</p>
-      <a href="#projects" class="intro__link">See my projects</a>
+        alt="Jonathan Ie"
+        class="intro__avatar"
+        width="112"
+        height="112"
+      />
+      <div>
+        <h1 class="intro__name">Jonathan Ie</h1>
+        <p class="intro__role">Software developer, AI enthusiast</p>
+      </div>
     </div>
+
+    <!-- Word wall: filled in by the script at the end of the page; stays hidden without JavaScript -->
+    <div class="wall" id="wall" hidden>
+      <div class="wall__bar">
+        <p class="wall__prompt" id="wall-prompt">Find the character for <strong class="wall__word" id="wall-word"></strong></p>
+        <p class="wall__done" id="wall-done" hidden>All found. <button type="button" class="wall__again" id="wall-again">Shuffle and play again</button></p>
+        <p class="wall__count" aria-label="Tiles found"><span id="wall-found">0</span> / <span id="wall-total">0</span></p>
+      </div>
+      <div class="wall__grid" id="wall-grid" role="group" aria-labelledby="wall-prompt"></div>
+      <p class="wall__status" id="wall-status" aria-live="polite"></p>
+    </div>
+
+    <a href="#projects" class="intro__link">See my projects</a>
   </header>
 
   <main>
     <!-- About -->
     <section class="section container" id="about">
-      <h2 class="section__heading">About</h2>
-      <p class="about__text">
-        I'm Jonathan. Most of what's here is vocabulary games I built for
-        learning Chinese for the HSK and English for the TOEIC. I also made
-        the website for my dad's computer store, Logic Computer.
-      </p>
+      <div class="section__grid">
+        <h2 class="section__heading">About <span lang="zh">关于</span></h2>
+        <div class="section__body">
+          <p class="about__text">
+            I'm Jonathan. Most of what's here is vocabulary games I built for
+            learning Chinese for the HSK and English for the TOEIC. I also made
+            the website for my dad's computer store, Logic Computer.
+          </p>
+        </div>
+      </div>
     </section>
 
     <!-- Skills -->
     <section class="section container" id="skills">
-      <h2 class="section__heading">Skills</h2>
-      <ul class="skills-list" id="skills-grid">
-        <!-- Injected by JS -->
-      </ul>
+      <div class="section__grid">
+        <h2 class="section__heading">Skills <span lang="zh">技能</span></h2>
+        <div class="section__body">
+          <ul class="skills-list" id="skills-grid">
+            <!-- Injected by JS -->
+          </ul>
+        </div>
+      </div>
     </section>
 
     <!-- Projects -->
     <section class="section container" id="projects">
-      <h2 class="section__heading">Projects</h2>
+      <div class="section__grid">
+        <h2 class="section__heading">Projects <span lang="zh">作品</span></h2>
+        <div class="section__body">
+          <h3 class="group__heading">Vocabulary games</h3>
+          <p class="group__note">
+            Every game has an HSK Chinese mode and a TOEIC English mode. You can
+            also paste a Google Sheet link to play with your own word list.
+          </p>
+          <div class="projects-grid" id="projects-grid">
+            <!-- Injected by JS -->
+          </div>
 
-      <h3 class="group__heading">Vocabulary games</h3>
-      <p class="group__note">
-        Every game has an HSK Chinese mode and a TOEIC English mode. You can
-        also paste a Google Sheet link to play with your own word list.
-      </p>
-      <div class="projects-grid" id="projects-grid">
-        <!-- Injected by JS -->
-      </div>
-
-      <h3 class="group__heading">Other work</h3>
-      <div class="projects-grid" id="other-grid">
-        <!-- Injected by JS -->
+          <h3 class="group__heading">Other work</h3>
+          <div class="projects-grid" id="other-grid">
+            <!-- Injected by JS -->
+          </div>
+        </div>
       </div>
     </section>
   </main>
 
   <!-- Footer / Contact -->
   <footer class="site-footer container" id="contact">
-    <h2 class="section__heading">Contact</h2>
-    <ul class="site-footer__links">
-      <li><a href="mailto:jnthnie@gmail.com" class="site-footer__link">jnthnie@gmail.com</a></li>
-      <li><a href="https://www.linkedin.com/in/jonathan-ie/" target="_blank" rel="noopener noreferrer" class="site-footer__link">LinkedIn</a></li>
-      <li><a href="https://github.com/JoePlayer911" target="_blank" rel="noopener noreferrer" class="site-footer__link">GitHub</a></li>
-    </ul>
-    <p class="site-footer__copy">© 2026 Jonathan Ie</p>
+    <div class="section__grid">
+      <h2 class="section__heading">Contact <span lang="zh">联系</span></h2>
+      <div class="section__body">
+        <a href="mailto:jnthnie@gmail.com" class="site-footer__mail">jnthnie@gmail.com</a>
+        <ul class="site-footer__links">
+          <li><a href="https://www.linkedin.com/in/jonathan-ie/" target="_blank" rel="noopener noreferrer" class="site-footer__link">LinkedIn</a></li>
+          <li><a href="https://github.com/JoePlayer911" target="_blank" rel="noopener noreferrer" class="site-footer__link">GitHub</a></li>
+        </ul>
+        <p class="site-footer__copy">© 2026 Jonathan Ie</p>
+      </div>
+    </div>
   </footer>
 
   <script>
@@ -213,7 +242,150 @@
     );
 
     sectionRefs.forEach(sec => navObserver.observe(sec));
+
+    /* ── Word wall ───────────────────────────────────────── */
+    // A small round in the hero: find the character that matches the English word.
+    // Hovering (or focusing) a tile shows its pinyin and meaning; a click answers.
+
+    (function () {
+      const WORDS = [
+        ['墨', 'mò', 'ink'], ['桥', 'qiáo', 'bridge'], ['龙', 'lóng', 'dragon'], ['夜', 'yè', 'night'],
+        ['市', 'shì', 'market'], ['词', 'cí', 'word'], ['书', 'shū', 'book'], ['学', 'xué', 'study'],
+        ['听', 'tīng', 'listen'], ['说', 'shuō', 'speak'], ['读', 'dú', 'read'], ['写', 'xiě', 'write'],
+        ['问', 'wèn', 'ask'], ['答', 'dá', 'answer'], ['快', 'kuài', 'fast'], ['慢', 'màn', 'slow'],
+        ['对', 'duì', 'right'], ['错', 'cuò', 'wrong'], ['赢', 'yíng', 'win'], ['玩', 'wán', 'play'],
+        ['想', 'xiǎng', 'think'], ['火', 'huǒ', 'fire'], ['水', 'shuǐ', 'water'], ['山', 'shān', 'mountain'],
+        ['月', 'yuè', 'moon'], ['星', 'xīng', 'star'], ['风', 'fēng', 'wind'], ['雨', 'yǔ', 'rain'],
+        ['茶', 'chá', 'tea'], ['猫', 'māo', 'cat'], ['门', 'mén', 'door'], ['路', 'lù', 'road'],
+        ['心', 'xīn', 'heart'], ['手', 'shǒu', 'hand'], ['家', 'jiā', 'home'], ['花', 'huā', 'flower'],
+        ['鱼', 'yú', 'fish'], ['马', 'mǎ', 'horse'], ['雪', 'xuě', 'snow'], ['灯', 'dēng', 'lamp'],
+      ];
+
+      const wall = document.getElementById('wall');
+      const grid = document.getElementById('wall-grid');
+      const wordEl = document.getElementById('wall-word');
+      const promptEl = document.getElementById('wall-prompt');
+      const doneEl = document.getElementById('wall-done');
+      const foundEl = document.getElementById('wall-found');
+      const totalEl = document.getElementById('wall-total');
+      const statusEl = document.getElementById('wall-status');
+      if (!wall || !grid) return;
+
+      const canHover = window.matchMedia('(hover: hover)').matches;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let tiles = [];
+      let target = -1;
+      let found = 0;
+      let cols = 0;
+      let greeted = false;
+
+      function shuffle(list) {
+        for (let i = list.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+        return list;
+      }
+
+      function say(text) { statusEl.textContent = text; }
+
+      // Sets the word to find. With the View Transitions API the old word slides out and the new one slides in.
+      function ask(animate) {
+        const open = tiles.filter(t => !t.found);
+        if (!open.length) {
+          target = -1;
+          promptEl.hidden = true;
+          doneEl.hidden = false;
+          say(`All ${tiles.length} found. The games below go further.`);
+          return;
+        }
+        const pick = open[Math.floor(Math.random() * open.length)];
+        target = tiles.indexOf(pick);
+        const set = () => { wordEl.textContent = pick.word[2]; };
+        if (animate && document.startViewTransition && !reduceMotion.matches) document.startViewTransition(set);
+        else set();
+      }
+
+      function answer(i) {
+        const tile = tiles[i];
+        if (tile.found || target < 0) return;
+        const [hanzi, pinyin, meaning] = tile.word;
+        if (i === target) {
+          tile.found = true;
+          clearTimeout(tile.timer);
+          tile.el.classList.remove('is-shown');
+          tile.el.classList.add('is-found');
+          tile.el.setAttribute('aria-label', `${hanzi}, ${meaning}, found`);
+          found++;
+          foundEl.textContent = found;
+          say(`${hanzi} ${pinyin} means ${meaning}.`);
+          ask(true);
+        } else {
+          tile.el.classList.add('is-shown');
+          clearTimeout(tile.timer);
+          tile.timer = setTimeout(() => tile.el.classList.remove('is-shown'), 2400);
+          say(`That one is ${hanzi} ${pinyin}, ${meaning}. Look for ${tiles[target].word[2]}.`);
+        }
+      }
+
+      // Once, on the first build: the tiles open and close in a wave, so it is clear that they turn.
+      function greet() {
+        if (greeted || reduceMotion.matches) return;
+        greeted = true;
+        tiles.forEach((tile, i) => {
+          const wait = 500 + ((i % cols) + Math.floor(i / cols)) * 70;
+          setTimeout(() => { if (!tile.found) tile.el.classList.add('is-shown'); }, wait);
+          setTimeout(() => tile.el.classList.remove('is-shown'), wait + 650);
+        });
+      }
+
+      function build() {
+        const rows = cols <= 6 ? 4 : 3;
+        const words = shuffle(WORDS.slice()).slice(0, Math.min(WORDS.length, cols * rows));
+        tiles.forEach(t => clearTimeout(t.timer));
+        grid.style.setProperty('--cols', cols);
+        grid.textContent = '';
+        tiles = words.map((word, i) => {
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.className = 'tile';
+          el.setAttribute('aria-label', word[0]);
+          el.innerHTML = `<span class="tile__inner" aria-hidden="true">
+            <span class="tile__face tile__front"><span class="tile__hanzi" lang="zh">${word[0]}</span><span class="tile__sealed">${word[2]}</span></span>
+            <span class="tile__face tile__back"><span class="tile__pinyin">${word[1]}</span><span class="tile__gloss">${word[2]}</span></span>
+          </span>`;
+          el.addEventListener('click', () => answer(i));
+          grid.appendChild(el);
+          return { el, word, found: false, timer: 0 };
+        });
+        found = 0;
+        foundEl.textContent = '0';
+        totalEl.textContent = String(tiles.length);
+        promptEl.hidden = false;
+        doneEl.hidden = true;
+        say(canHover
+          ? 'Hover a tile to peek at its meaning. Click the one that matches.'
+          : 'Tap the tile that matches. A wrong tile shows you its meaning.');
+        ask(false);
+      }
+
+      // The number of columns follows the width; a new number of columns starts a new round.
+      function layout() {
+        const next = Math.max(5, Math.min(12, Math.floor(grid.clientWidth / 84)));
+        if (next === cols) return;
+        cols = next;
+        build();
+        greet();
+      }
+
+      document.getElementById('wall-again').addEventListener('click', () => { build(); grid.querySelector('.tile').focus(); });
+      wall.hidden = false;
+      layout();
+      let resizeTimer = 0;
+      window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 200); });
+    })();
   </script>
+
 
 </body>
 </html>
