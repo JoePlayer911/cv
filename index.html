@@ -349,6 +349,7 @@
       function smooth(t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); }
 
       let unit = 1, clock = 0, calm = false;         // canvas pixels per CSS pixel; seconds; no twinkle and no wind
+      let scroll = 0;                                // how far the page is scrolled
       let drawings = [], spare = null;               // spare: grains that wait unseen behind the portrait
       let sky = null;                                // the canvas for the grains in the air
       let reach = 50, windX = 0, windY = 0;          // half the width of the gust; the direction of the last one
@@ -482,17 +483,22 @@
 
       // Adds a drawing. jitter: how uneven the line is along which it dissolves. slope: how much earlier
       // the left end of a row fills than its right end. soft: strength of the wind. glitter: of the twinkle.
-      function add(places, w, h, { jitter = 0, slope = 0, soft = 1, glitter = 1 } = {}) {
+      // gate: the drawing is written, place after place, while the page scrolls from the first value to the second.
+      // line and lineTop: the height of a line of text and where the first one starts; the drawing then fills
+      // letter by letter, line after line.
+      function add(places, w, h, { jitter = 0, slope = 0, soft = 1, glitter = 1, gate = null, line = 0, lineTop = 0 } = {}) {
         const n = places.length / 3;
         // the places in the order in which they fill and empty; key and number are packed into one value to sort fast
         const order = new Float64Array(n), keys = new Float32Array(n);
         for (let i = 0; i < n; i++) {
-          keys[i] = places[i * 3 + 1] - random() * jitter * unit + slope * unit * places[i * 3] / w;
+          const across = places[i * 3] / w, py = places[i * 3 + 1];
+          keys[i] = line ? (Math.max(0, Math.floor((py - lineTop) / line)) + across) * line + lineTop : py + slope * unit * across;
+          keys[i] -= random() * jitter * unit;
           order[i] = Math.round((keys[i] + 4096) * 16) * 1048576 + i;
         }
         order.sort();
         const T = {
-          id: drawings.length, n, soft, glitter, sheet: sheet(w, h),
+          id: drawings.length, n, soft, glitter, gate, sheet: sheet(w, h),
           sx: new Int16Array(n), sy: new Int16Array(n), glow: new Uint8Array(n), key: new Float32Array(n), grain: new Int32Array(n).fill(-1),
           left: 0, top: 0, k: 1, seen: false, dirty: true,          // where it is in the window; its size there (1: as drawn)
           top0: 0, top1: 0, end0: 0, end1: 0,                       // a place is out above top0 or below end0; it is in between top1 and end1
@@ -504,6 +510,11 @@
         }
         drawings.push(T);
         return T;
+      }
+
+      // the number of places that a scroll position allows; a drawing without a gate allows all
+      function allowed(T, s) {
+        return T.gate ? Math.round(T.n * Math.max(0, Math.min(1, (s - T.gate[0]) / (T.gate[1] - T.gate[0])))) : T.n;
       }
 
       // the first place of a drawing at or below the height py of the window
@@ -521,7 +532,7 @@
         let most = 0;
         for (let s = 0; s <= pageHeight; s += 40 * unit) {
           let sum = 0;
-          drawings.forEach((T, i) => { T.k = 1; T.top = tops[i] - s; sum += first(T, windowHeight + 24 * unit) - first(T, line(s)); });
+          drawings.forEach((T, i) => { T.k = 1; T.top = tops[i] - s; sum += Math.max(0, Math.min(allowed(T, s + 16 * unit), first(T, windowHeight + 24 * unit)) - first(T, line(s))); });
           most = Math.max(most, sum);
         }
         return most;
@@ -564,7 +575,7 @@
       function measure() {
         for (const T of drawings) {
           if (T === spare) { T.left = drawings[0].left; T.top = drawings[0].top; T.k = drawings[0].k; T.a = T.b = 0; continue; }
-          T.a = first(T, T.top1); T.b = Math.max(T.a, first(T, T.end1));
+          T.a = first(T, T.top1); T.b = Math.max(T.a, Math.min(allowed(T, scroll), first(T, T.end1)));
         }
       }
 
@@ -574,9 +585,9 @@
       function flow(late) {
         measure();
         for (const T of drawings) {
-          if (T === spare) { T.up = -1; T.down = 0; continue; }
-          T.up = first(T, T.top0) - 1;               // the giving end above the window, counted upwards
-          T.down = Math.max(T.up + 1, first(T, T.end0));     // and the one below it, counted downwards
+          if (T === spare) { T.up = -1; T.down = 0; T.up0 = T.n - 1; continue; }
+          T.up = T.up0 = first(T, T.top0) - 1;       // the giving end above the window, counted upwards
+          T.down = Math.max(T.up + 1, Math.min(allowed(T, scroll + 16 * unit), first(T, T.end0)));     // and the one below it, counted downwards
         }
         let missing = 0;
         for (const T of drawings) {
@@ -588,7 +599,9 @@
             let k = -1;
             while (!dry && k < 0) {
               const above = drawings[T.id - near], below = drawings[T.id + near];
-              if (above) k = give(above);
+              // the face and the name leave the window together, so they give together
+              if (above && above.id === 1 && random() < 0.65) k = give(drawings[0]);
+              if (k < 0 && above) k = give(above);
               if (k < 0 && below) k = give(below);
               if (k < 0 && ++near > drawings.length) dry = true;
             }
@@ -597,7 +610,24 @@
             send(k, T, i);
           }
         }
+        for (const T of drawings) if (T.gate) sendBack(T);
         return missing;
+      }
+
+      // A drawing with a gate keeps no sand past the gate: what nobody needs goes back to an empty place
+      // of the portrait or the name outside the window, or behind the portrait.
+      function sendBack(T) {
+        const homes = [drawings[0], drawings[1], spare];
+        let h = 0, i = homes[0].up0;
+        for (; T.down < T.n; T.down++) {
+          const k = T.grain[T.down];
+          if (k < 0 || !free(k)) continue;
+          while (h < 3 && (i < 0 || homes[h].grain[i] >= 0)) { if (i >= 0) i--; if (i < 0 && ++h < 3) i = homes[h].up0; }
+          if (h === 3) return;
+          if (T.seen || mode[k] !== REST) { send(k, homes[h], i); continue; }
+          T.grain[T.down] = -1; T.dirty = true;      // not in the window: no flight needed
+          homes[h].grain[i] = k; at[k] = homes[h].id; slot[k] = i; homes[h].dirty = true;
+        }
       }
 
       function give(S, asked) {
@@ -780,6 +810,7 @@
       }
 
       return {
+        scrollTo(s) { scroll = s; },
         open, add, demand, fill, flow, gust, step, draw, drawAir, picturePlaces, strokePlaces, textPlaces,
         get busy() { return aloft + fading; },
         get count() { return N; },
@@ -843,9 +874,12 @@
       document.querySelectorAll('.about__role, .about__text, .skills-list li, .group__note, .work__desc').forEach((el) => {
         const item = el.closest('.deck__item'), next = item && item.nextElementSibling;
         drawings.push({
-          box: el, host: el, pad: 4, kind: 'text', options: { jitter: 12, slope: 14, soft: 0.2, glitter: 0.5 },
+          box: el, host: el, pad: 4, kind: 'text',
+          options: { jitter: 12, slope: 14, soft: 0.2, glitter: 0.5 },
           level: el.matches('.group__note, .work__desc') ? 0.78 : 0.96,
           cover: next && next.querySelector('.work'),        // the card that slides over this one
+          // the first two texts are written while the face and the name dissolve: from and to, as parts of that way
+          gate: el.matches('.about__role') ? [0, 0.4] : el.matches('.about__text') ? [0.05, 1] : null,
         });
       });
       drawings.forEach((D) => {
@@ -929,6 +963,15 @@
         sand.open(airCanvas.width, airCanvas.height, ratio, data.w * portraitScale * ratio);
         airImage = new ImageData(sand.sky.bytes, airCanvas.width, airCanvas.height);
 
+        // The way on which the first texts are written. It starts when three tenths of the portrait are out of
+        // the window, and it ends when the About text is near the middle of the window, or a little before
+        // the place where the menu link to About stops.
+        const bar = nav.offsetHeight, about = drawings.findIndex((D) => D.box.id === 'about-text');
+        const wayFrom = rooms[0].top + window.scrollY + rooms[0].height * 0.3 - bar - 20;
+        const wayTo = Math.max(wayFrom + 120, Math.min(
+          rooms[about].top + rooms[about].height / 2 + window.scrollY - window.innerHeight * 0.55,
+          hero.getBoundingClientRect().bottom + window.scrollY - bar - 24));
+
         live = [];
         const tops = [];
         drawings.forEach((D, i) => {
@@ -956,7 +999,10 @@
           D.canvas.width = w; D.canvas.height = h;
           Object.assign(D.canvas.style, { width: `${w / ratio}px`, height: `${h / ratio}px`, left: `${nudgeX / ratio - D.pad}px`, top: `${nudgeY / ratio - D.pad}px` });
           D.host.classList.add('is-sand');
-          D.T = sand.add(places, w, h, D.options);
+          const gate = D.gate && D.gate.map((part) => (wayFrom + part * (wayTo - wayFrom)) * ratio);
+          const options = { ...D.options, gate };
+          if (gate) Object.assign(options, { jitter: 5, line: (parseFloat(getComputedStyle(D.box).lineHeight) || 0) * ratio, lineTop: y });
+          D.T = sand.add(places, w, h, options);
           D.image = new ImageData(D.T.sheet.bytes, w, h);
           D.w = w;
           tops.push(docY);
@@ -983,6 +1029,7 @@
       // next card covers the text.
       function look() {
         const high = window.innerHeight, top0 = leaveLine(window.scrollY), top1 = top0 + 18;
+        sand.scrollTo(window.scrollY * ratio);
         live.forEach((D) => {
           const r = D.canvas.getBoundingClientRect(), T = D.T;
           const cover = D.cover ? D.cover.getBoundingClientRect().top : Infinity;
