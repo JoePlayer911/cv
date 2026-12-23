@@ -71,7 +71,6 @@ a { color: inherit; }
 }
 
 /* Display type: Archivo at its narrowest width, in capitals */
-.hero__name,
 .section__title,
 .work__title,
 .skills-list,
@@ -193,64 +192,68 @@ a { color: inherit; }
   isolation: isolate;
   overflow: hidden;
   overflow: clip;
+  /* a finger that moves sideways blows the sand; up and down still scrolls the page */
+  touch-action: pan-y pinch-zoom;
 }
 
-/* the flow simulation; it fades out towards the row of text at the bottom */
-.hero__flow {
+/* The sand. The canvas covers the whole hero, so that grains can fly beyond the portrait. */
+.hero__sand {
   position: absolute;
   inset: 0;
   z-index: -1;
   width: 100%;
   height: 100%;
-  opacity: 0;
-  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 97%);
-  mask-image: linear-gradient(to bottom, #000 72%, transparent 97%);
 }
 
-.hero__flow.is-on {
-  opacity: 1;
-  transition: opacity 1.4s ease;
-}
-
-/* rows: free space, the name, free space, the row of text */
+/* rows: the name, the portrait, the row of text */
 .hero__inner {
+  --foot: clamp(20px, 4.5vh, 44px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(32px, 1.3fr) auto minmax(28px, 1fr) auto;
+  grid-template-rows: auto minmax(340px, 1fr) auto;
   min-height: calc(100vh - var(--nav-h));
   min-height: calc(100svh - var(--nav-h));
-  padding-bottom: clamp(20px, 4.5vh, 44px);
+  padding-top: clamp(24px, 5vh, 48px);
+  padding-bottom: var(--foot);
 }
 
-/* The script sets the font size so that the name fills the column. This size is for a page without JavaScript. */
-.hero__name {
-  grid-row: 2;
-  min-width: 0;
-  font-size: clamp(3.4rem, 19vw, 15rem);
-  line-height: 0.84;
+/* The name is a drawing: wide, thin, square letters, one stroke each. It fills the column. */
+.hero__name { grid-row: 1; }
+
+.hero__letters {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke: var(--text);
+}
+.hero__letters--narrow { display: none; }
+
+/* the text of the name, for screen readers and search engines */
+.hero__text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-/* With JavaScript the name waits, unseen, until its font has loaded and the script has fitted it.
-   If the script fails, the name shows by itself after 2.5 seconds. */
-.js .hero__name { opacity: 0; animation: name-show 0.01s linear 2.5s forwards; }
-.js .hero__name.is-ready { opacity: 1; animation: none; transition: opacity 0.6s ease; }
-.hero__name.is-fit { white-space: nowrap; }
-@keyframes name-show { to { opacity: 1; } }
-
-.hero__fit { display: inline-block; }
-
-/* an empty box that sits on the baseline; the script reads its position */
-.hero__base { display: inline-block; width: 0; height: 0; }
+/* The room for the portrait. The script fits the whole picture into this box. */
+.hero__place { grid-row: 2; margin: clamp(12px, 2.6vh, 26px) 0; }
 
 .hero__row {
-  grid-row: 4;
+  grid-row: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 14px 32px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
+}
+
+/* wide windows: the portrait reaches down to the edge of the hero, between the two ends of the row */
+@media (min-width: 1000px) {
+  .hero__place { grid-row: 2 / 4; margin-bottom: calc(6px - var(--foot)); }
 }
 
 .hero__who {
@@ -579,9 +582,11 @@ a { color: inherit; }
 }
 
 /* ---------- Small screens ---------- */
-/* the two words of the name go on two lines, so each can be larger */
-@media (max-width: 640px) {
-  .hero__line { display: block; }
+/* narrower letters for the name, so that they stay tall enough; the portrait uses the full width */
+@media (max-width: 760px) {
+  .hero__letters--wide { display: none; }
+  .hero__letters--narrow { display: block; }
+  .hero__place { margin-inline: calc(-1 * var(--gutter)); }
 }
 
 @media (max-width: 560px) {

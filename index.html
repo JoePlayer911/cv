@@ -29,11 +29,17 @@
     </div>
   </nav>
 
-  <!-- Intro. The lines behind the name are a small flow simulation; the script at the end of the page draws it. -->
+  <!-- Intro. The portrait is made of loose grains of sand; the script at the end of the page draws it ("Sand").
+       The letters of the name are drawn for this page: one drawing for wide windows, one for phones. -->
   <header class="hero" id="hero">
-    <canvas class="hero__flow" id="flow" aria-hidden="true"></canvas>
+    <canvas class="hero__sand" id="sand" role="img" aria-label="Portrait in a dark suit and sunglasses, drawn with grains of light sand"></canvas>
     <div class="hero__inner container">
-      <h1 class="hero__name" id="hero-name"><span class="hero__fit" id="hero-fit"><span class="hero__line">Jonathan<i class="hero__base" aria-hidden="true"></i></span> <span class="hero__line">Ie<i class="hero__base" aria-hidden="true"></i></span></span></h1>
+      <h1 class="hero__name" id="hero-name">
+        <span class="hero__text">Jonathan Ie</span>
+        <svg class="hero__letters hero__letters--wide" viewBox="0 0 2725.6 100" stroke-width="13" aria-hidden="true"><path d="M223.5 0V77.5Q223.5 93.5 207.5 93.5H22.5Q6.5 93.5 6.5 77.5V62M298.5 6.5H483.5Q499.5 6.5 499.5 22.5V77.5Q499.5 93.5 483.5 93.5H298.5Q282.5 93.5 282.5 77.5V22.5Q282.5 6.5 298.5 6.5zM558.5 100V22.5Q558.5 6.5 574.5 6.5H590.7L743.3 93.5H759.5Q775.5 93.5 775.5 77.5V0M834.5 100V22.5Q834.5 6.5 850.5 6.5H1035.5Q1051.5 6.5 1051.5 22.5V100M834.5 60H1051.5M1104 6.5H1334M1219 6.5V100M1386.5 0V100M1603.5 0V100M1386.5 50H1603.5M1662.5 100V22.5Q1662.5 6.5 1678.5 6.5H1863.5Q1879.5 6.5 1879.5 22.5V100M1662.5 60H1879.5M1938.5 100V22.5Q1938.5 6.5 1954.5 6.5H1970.7L2123.3 93.5H2139.5Q2155.5 93.5 2155.5 77.5V0M2307 6.5H2449.6M2307 93.5H2449.6M2378.3 6.5V93.5M2725.6 6.5H2518.1Q2502.1 6.5 2502.1 22.5V77.5Q2502.1 93.5 2518.1 93.5H2725.6M2502.1 50H2709.5"/></svg>
+        <svg class="hero__letters hero__letters--narrow" viewBox="0 0 1516.4 100" stroke-width="12" aria-hidden="true"><path d="M114 0V78Q114 94 98 94H22Q6 94 6 78V62M176 6H252Q268 6 268 22V78Q268 94 252 94H176Q160 94 160 78V22Q160 6 176 6zM314 100V22Q314 6 330 6H330.8L405.2 94H406Q422 94 422 78V0M468 100V22Q468 6 484 6H560Q576 6 576 22V100M468 60H576M616 6H736M676 6V100M776 0V100M884 0V100M776 50H884M930 100V22Q930 6 946 6H1022Q1038 6 1038 22V100M930 60H1038M1084 100V22Q1084 6 1100 6H1100.8L1175.2 94H1176Q1192 94 1192 78V0M1288 6H1362.4M1288 94H1362.4M1325.2 6V94M1516.4 6H1418.4Q1402.4 6 1402.4 22V78Q1402.4 94 1418.4 94H1516.4M1402.4 50H1508"/></svg>
+      </h1>
+      <div class="hero__place" id="hero-place"></div>
       <div class="hero__row">
         <div class="hero__who">
           <span class="hero__photo">
@@ -135,6 +141,7 @@
     </div>
   </footer>
 
+  <script src="assets/portrait-sand.js"></script>
   <script>
     /* ── Data ────────────────────────────────────────────── */
 
@@ -311,22 +318,16 @@
       (entries) => nav.classList.toggle('is-past-hero', !entries[entries.length - 1].isIntersecting)
     ).observe(nameEl);
 
-    /* ── Flow field ──────────────────────────────────────── */
-    // The lines behind the name are particles in a flow. The flow comes from a stream function
-    // psi(x, y, time): the velocity is (d psi / dy, -d psi / dx), so nothing piles up and nothing
-    // thins out. Far from any body, psi is a steady drift to the right plus slow noise.
-    // A body (the name, the pointer) holds psi constant along its edge, so the flow goes around it,
-    // like water around a stone. For a round body this is the textbook flow past a cylinder.
+    /* ── Sand ────────────────────────────────────────────── */
+    // The portrait is made of loose grains: one grain for each lit pixel of the picture, with the
+    // place and the brightness of that pixel (assets/portrait-sand.js, made by tools/portrait_sand.py).
+    // The pointer is a gust of wind. A grain in its way is lifted, drifts off and fades out; after a
+    // moment it fades in again at its own place. All lengths in here are pixels of the canvas.
 
-    /* flow:start */
-    function createFlow(seed) {
-      const POINTS = 16;                        // trail points kept per particle
-      const STRIDE = 6;                         // frames between two trail points
-      const BANDS = 5;                          // a trail fades from head to tail in 5 steps
-      const PER_BAND = (POINTS - 1) / BANDS;
-      const ALPHA = [0.72, 0.5, 0.32, 0.18, 0.08];
-      const DRIFT = 1.05;                       // pixels per frame, far from any body
-      const TOP_SPEED = DRIFT * 4;
+    /* sand:start */
+    function createSand(data, seed) {
+      const REST = 0, FLY = 1, GONE = 2, BACK = 3;   // what a grain is doing
+      const COLOUR = [233, 236, 242];                // the text colour of the page
 
       // seeded random numbers, so a test can repeat a run
       let state = seed >>> 0;
@@ -336,409 +337,283 @@
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       }
+      function smooth(t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); }
 
-      // Perlin noise in three dimensions: two for the place, one for time
-      const perm = new Uint8Array(512);
+      // the picture: place and brightness (0 to 63) of every lit pixel
+      const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+      const digit = new Uint8Array(128);
+      for (let i = 0; i < 64; i++) digit[ABC.charCodeAt(i)] = i;
+      const total = data.count;
+      const sx = new Uint16Array(total), sy = new Uint16Array(total), light = new Uint8Array(total);
       (function () {
-        const p = new Uint8Array(256);
-        for (let i = 0; i < 256; i++) p[i] = i;
-        for (let i = 255; i > 0; i--) {
-          const j = Math.floor(random() * (i + 1));
-          const t = p[i]; p[i] = p[j]; p[j] = t;
+        let read = 0, at = 0, n = 0;
+        function number() {
+          let value = 0, shift = 0, d;
+          do { d = digit[data.runs.charCodeAt(read++)]; value += (d & 31) << shift; shift += 5; } while (d & 32);
+          return value;
         }
-        for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
-      })();
-      function fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
-      function grad(hash, x, y, z) {
-        const h = hash & 15;
-        const u = h < 8 ? x : y;
-        const v = h < 4 ? y : (h === 12 || h === 14 ? x : z);
-        return ((h & 1) ? -u : u) + ((h & 2) ? -v : v);
-      }
-      function noise(x, y, z) {
-        const xf = Math.floor(x), yf = Math.floor(y), zf = Math.floor(z);
-        const X = xf & 255, Y = yf & 255, Z = zf & 255;
-        x -= xf; y -= yf; z -= zf;
-        const u = fade(x), v = fade(y), w = fade(z);
-        const A = perm[X] + Y, AA = perm[A] + Z, AB = perm[A + 1] + Z;
-        const B = perm[X + 1] + Y, BA = perm[B] + Z, BB = perm[B + 1] + Z;
-        const x1 = grad(perm[AA], x, y, z), x2 = grad(perm[BA], x - 1, y, z);
-        const x3 = grad(perm[AB], x, y - 1, z), x4 = grad(perm[BB], x - 1, y - 1, z);
-        const x5 = grad(perm[AA + 1], x, y, z - 1), x6 = grad(perm[BA + 1], x - 1, y, z - 1);
-        const x7 = grad(perm[AB + 1], x, y - 1, z - 1), x8 = grad(perm[BB + 1], x - 1, y - 1, z - 1);
-        const low = x1 + u * (x2 - x1) + v * ((x3 + u * (x4 - x3)) - (x1 + u * (x2 - x1)));
-        const high = x5 + u * (x6 - x5) + v * ((x7 + u * (x8 - x7)) - (x5 + u * (x6 - x5)));
-        return low + w * (high - low);
-      }
-
-      let W = 0, H = 0, N = 0;
-      let px = new Float32Array(0), py = px, pace = px, life = px, dying = px, trail = px;
-      let len = new Uint8Array(0), stale = len;   // stale: trail points added since the particle stopped
-      let head = 0, sinceCommit = 0, time = random() * 40;
-      let k1 = 0, k2 = 0, a1 = 0, a2 = 0;        // scale and strength of the two layers of noise
-      let named = [];                            // bodies the page gave: the name
-      let all = [];                              // bodies of this frame: named, then the pointer
-      // sharp: the body turns the flow exactly like a cylinder. The name uses a gentler rule, which keeps the flow next to it slow.
-      const pointer = { cx: 0, cy: 0, bx: 0, by: 0, r: 0, a: 0, c: 0, sharp: true, tx: 0, ty: 0, full: 60, on: false };
-      let vx = 0, vy = 0;
-
-      // psi without any body
-      function free(x, y) {
-        return DRIFT * y + a1 * noise(x * k1, y * k1, time) + a2 * noise(x * k2 + 31.4, y * k2 + 17.7, time * 1.6 + 9.1);
-      }
-
-      // distance from (x, y) to the edge of a body: positive outside, negative inside.
-      // A body is a box with round corners; a circle is a box of size zero with a corner radius.
-      function distance(b, x, y) {
-        const ax = Math.abs(x - b.cx) - b.bx, ay = Math.abs(y - b.cy) - b.by;
-        if (ax > 0 && ay > 0) return Math.sqrt(ax * ax + ay * ay) - b.r;
-        return (ax > ay ? ax : ay) - b.r;
-      }
-
-      // psi at (x, y) with the first `count` bodies in place
-      function value(x, y, count) {
-        let psi = free(x, y);
-        for (let k = 0; k < count; k++) {
-          const b = all[k];
-          const d = distance(b, x, y);
-          const q = d > 0 ? b.a / (b.a + d) : 1;
-          psi = (psi - b.c) * (1 - (b.sharp ? q * q : q)) + b.c;
-        }
-        return psi;
-      }
-
-      // sets vx and vy for the place (x, y); answers false inside a body
-      function velocity(x, y) {
-        const here = free(x, y);
-        let gx = free(x + 1, y) - here;          // slope of psi, one pixel to the right and one down
-        let gy = free(x, y + 1) - here;
-        let psi = here;
-        for (let k = 0; k < all.length; k++) {
-          const b = all[k];
-          const qx = x - b.cx, qy = y - b.cy;
-          const ax = Math.abs(qx) - b.bx, ay = Math.abs(qy) - b.by;
-          let d, nx, ny;                         // distance to the edge and the direction away from it
-          if (ax > 0 && ay > 0) {
-            const l = Math.sqrt(ax * ax + ay * ay);
-            d = l - b.r; nx = (qx < 0 ? -ax : ax) / l; ny = (qy < 0 ? -ay : ay) / l;
-          } else if (ax > ay) {
-            d = ax - b.r; nx = qx < 0 ? -1 : 1; ny = 0;
-          } else {
-            d = ay - b.r; nx = 0; ny = qy < 0 ? -1 : 1;
+        while (read < data.runs.length) {
+          at += number();
+          for (let left = number(); left > 0; left--, at++, n++) {
+            sx[n] = at % data.w; sy[n] = (at / data.w) | 0;
+            light[n] = digit[data.light.charCodeAt(n)];
           }
-          if (d <= 0) return false;
-          const q = b.a / (b.a + d);
-          const fall = b.sharp ? q * q : q;
-          const m = 1 - fall;                    // 0 on the edge, 1 far away
-          const dm = (b.sharp ? 2 : 1) * fall / (b.a + d);
-          const rel = psi - b.c;
-          gx = m * gx + rel * dm * nx;
-          gy = m * gy + rel * dm * ny;
-          psi = rel * m + b.c;
         }
-        vx = gy; vy = -gx;
-        const s = vx * vx + vy * vy;
-        if (s > TOP_SPEED * TOP_SPEED) { const f = TOP_SPEED / Math.sqrt(s); vx *= f; vy *= f; }
-        return true;
-      }
+      })();
 
-      function mark(i) {
-        const o = (i * POINTS + head) * 2;
-        trail[o] = px[i]; trail[o + 1] = py[i];
-      }
+      let W = 0, H = 0, unit = 1;                    // size of the canvas; canvas pixels per CSS pixel
+      let bytes = new Uint8ClampedArray(0), words = new Uint32Array(0), EMPTY = 0;
+      let N = 0, busy = 0, clock = 0;                // number of grains; grains that are not at rest
+      let hx, hy, x, y, vx, vy, age, life, glow, mode;   // hx, hy: the place where a grain belongs
+      let reach = 50;                                // half the width of the gust
+      let windX = 0, windY = 0;                      // the direction of the last gust
+      let lift = 26;                                 // extra light of a grain in the air
+      let now = null, before = null;                 // the parts of the canvas that change in this frame, and in the last one
 
-      function spawn(i) {
-        let x = 0, y = 0;
-        for (let tries = 0; tries < 12; tries++) {
-          x = -40 + random() * (W + 80); y = -40 + random() * (H + 80);
-          let inside = false;
-          for (let k = 0; k < all.length; k++) if (distance(all[k], x, y) <= 0) inside = true;
-          if (!inside) break;
-        }
-        px[i] = x; py[i] = y;
-        life[i] = 220 + random() * 460;
-        dying[i] = 0;
-        stale[i] = 0;
-        len[i] = 1;
-        mark(i);
-      }
-
-      function populate(count) {
-        N = count;
-        px = new Float32Array(N); py = new Float32Array(N); pace = new Float32Array(N);
-        life = new Float32Array(N); dying = new Float32Array(N); len = new Uint8Array(N); stale = new Uint8Array(N);
-        trail = new Float32Array(N * POINTS * 2);
-        for (let i = 0; i < N; i++) { pace[i] = 0.7 + random() * 0.6; spawn(i); }
+      function touch(px, py) {
+        if (!now) { now = { x0: px, y0: py, x1: px, y1: py }; return; }
+        if (px < now.x0) now.x0 = px; else if (px > now.x1) now.x1 = px;
+        if (py < now.y0) now.y0 = py; else if (py > now.y1) now.y1 = py;
       }
 
       return {
+        get busy() { return busy; },
         get count() { return N; },
+        get pixels() { return bytes; },
 
-        resize(w, h, count) {
-          count = Math.max(1, Math.round(count));
-          const same = Math.abs(w - W) < 2 && Math.abs(h - H) < 2 && count === N;
-          W = w; H = h;
-          const size = Math.max(190, Math.min(380, w * 0.24));   // width of one swirl, in pixels
-          k1 = 1 / size; k2 = 2.4 / size;
-          a1 = 0.46 * DRIFT * size; a2 = 0.13 * DRIFT * size;
-          pointer.full = Math.max(38, Math.min(72, w * 0.045));
-          if (!same) populate(count);
-        },
-
-        setCount(count) {
-          count = Math.max(1, Math.round(count));
-          if (count < N) N = count; else if (count > N) populate(count);
-        },
-
-        // rects: { x0, y0, x1, y1 } in canvas pixels; each becomes a body with fully round ends
-        setBodies(rects) {
-          named = [];
-          rects.forEach((rect) => {
-            const hx = (rect.x1 - rect.x0) / 2, hy = (rect.y1 - rect.y0) / 2;
-            if (!(hx > 0 && hy > 0)) return;
-            const r = Math.min(hx, hy);
-            named.push({ cx: (rect.x0 + rect.x1) / 2, cy: (rect.y0 + rect.y1) / 2, bx: hx - r, by: hy - r, r, a: r, c: 0, sharp: false });
-          });
-        },
-
-        pointerAt(x, y) {
-          if (!pointer.on && pointer.r < 2) { pointer.cx = x; pointer.cy = y; }
-          pointer.tx = x; pointer.ty = y; pointer.on = true;
-        },
-
-        pointerOff() { pointer.on = false; },
-
-        // dt: time since the last step, in frames of 1/60 second
-        step(dt) {
-          time += dt * 0.0013;
-
-          // the pointer is a round body: it grows when the pointer comes in and shrinks when it leaves
-          if (pointer.on) {
-            const k = 1 - Math.pow(0.78, dt);
-            pointer.cx += (pointer.tx - pointer.cx) * k;
-            pointer.cy += (pointer.ty - pointer.cy) * k;
+        // Lays the picture out: w and h are the size of the canvas; (left, top) is the place of the
+        // picture's corner and scale its size, in canvas pixels per picture pixel.
+        layout(w, h, left, top, scale, pixelsPerCss) {
+          if (w !== W || h !== H) {
+            W = w; H = h;
+            bytes = new Uint8ClampedArray(w * h * 4);
+            words = new Uint32Array(bytes.buffer);
+            bytes.set(COLOUR); EMPTY = words[0];     // the colour, fully transparent
           }
-          pointer.r += ((pointer.on ? pointer.full : 0) - pointer.r) * (1 - Math.pow(0.9, dt));
-          pointer.a = pointer.r;
-          all = named.slice();
-          if (pointer.r > 2) all.push(pointer);
-          for (let k = 0; k < all.length; k++) all[k].c = value(all[k].cx, all[k].cy, k);
+          unit = pixelsPerCss;
+          reach = Math.max(30, Math.min(62, data.w * scale / unit * 0.1)) * unit;
 
-          let commit = false;
-          sinceCommit += dt;
-          if (sinceCommit >= STRIDE) { sinceCommit = 0; commit = true; head = (head + 1) % POINTS; }
+          // On a large screen a picture pixel is wider than a canvas pixel. It then gets more than one
+          // grain, so that the picture does not get holes. On a small screen each grain gets dimmer.
+          const each = Math.min(3, Math.max(1, scale * scale));
+          const list = [];
+          for (let i = 0; i < total; i++) {
+            const copies = Math.floor(each) + (random() < each % 1 ? 1 : 0);
+            for (let c = 0; c < copies; c++) list.push(i);
+          }
+          N = list.length;
+          hx = new Int16Array(N); hy = new Int16Array(N); glow = new Uint8Array(N); mode = new Uint8Array(N);
+          x = new Float32Array(N); y = new Float32Array(N); vx = new Float32Array(N); vy = new Float32Array(N);
+          age = new Float32Array(N); life = new Float32Array(N);
+          const share = Math.min(1, scale * scale);
+          for (let k = 0; k < N; k++) {
+            const i = list[k];
+            // a little off the exact place, and a little brighter or darker than the pixel: loose sand, not a photo
+            hx[k] = Math.round(left + (sx[i] + 0.5 + (random() - 0.5) * 1.15) * scale);
+            hy[k] = Math.round(top + (sy[i] + 0.5 + (random() - 0.5) * 1.15) * scale);
+            glow[k] = Math.min(255, light[i] * 255 / 63 * (0.72 + random() * 0.62) * share);
+          }
+          busy = 0;
+          now = { x0: 0, y0: 0, x1: W - 1, y1: H - 1 };
+        },
 
-          for (let i = 0; i < N; i++) {
-            if (commit && len[i] < POINTS) len[i]++;
-            if (dying[i] > 0) {                  // an old particle stands still while its trail runs out
-              if (commit) stale[i]++;
-              dying[i] -= dt;
-              if (dying[i] <= 0) spawn(i); else mark(i);
-              continue;
-            }
-            if (!velocity(px[i], py[i])) { spawn(i); continue; }
-            px[i] += vx * pace[i] * dt;
-            py[i] += vy * pace[i] * dt;
-            if (px[i] > W + 100 || px[i] < -100 || py[i] < -100 || py[i] > H + 100) { spawn(i); continue; }
-            mark(i);
-            life[i] -= dt;
-            if (life[i] <= 0) dying[i] = POINTS * STRIDE;
+        // the first picture: the grains appear one after another, from left to right
+        appear() {
+          let min = W, max = 0;
+          for (let k = 0; k < N; k++) { if (hx[k] < min) min = hx[k]; if (hx[k] > max) max = hx[k]; }
+          for (let k = 0; k < N; k++) {
+            mode[k] = GONE; age[k] = 0;
+            life[k] = 0.55 * (hx[k] - min) / Math.max(1, max - min) + random() * 0.35;
+          }
+          busy = N;
+        },
+
+        // A gust along the line from (ax, ay) to (bx, by), which the pointer covered in dt seconds.
+        // still: the grains fade without flying off (for people who asked for less motion).
+        gust(ax, ay, bx, by, dt, still) {
+          const dx = bx - ax, dy = by - ay, length = Math.sqrt(dx * dx + dy * dy);
+          if (length < 0.5) return;
+          const ux = dx / length, uy = dy / length;
+          windX = ux; windY = uy;
+          const speed = Math.min(430, 110 + 0.3 * length / unit / Math.max(dt, 0.008)) * unit;
+          const chance = Math.min(1, length / (reach * 0.42));   // a longer way lifts more grains
+          for (let k = 0; k < N; k++) {
+            if (mode[k] !== REST) continue;
+            const px = hx[k] - ax, py = hy[k] - ay;
+            let along = px * ux + py * uy;
+            along = along < 0 ? 0 : along > length ? length : along;
+            const ox = px - ux * along, oy = py - uy * along;
+            const near = 1 - (ox * ox + oy * oy) / (reach * reach);
+            if (near <= 0 || random() > near * chance) continue;
+            mode[k] = FLY; busy++;
+            age[k] = 0; life[k] = 0.75 + random() * 1.05;
+            x[k] = hx[k]; y[k] = hy[k];
+            const push = still ? 0 : speed * (0.25 + 0.95 * random() * random() + 0.45 * near);
+            const side = still ? 0 : ((ox * -uy + oy * ux) / reach * 0.35 + (random() - 0.5) * 0.3) * speed;
+            vx[k] = ux * push - uy * side;
+            vy[k] = uy * push + ux * side;
           }
         },
 
-        // runs the flow without drawing, so a still picture has full trails
-        settle(steps) { for (let k = 0; k < steps; k++) this.step(2); },
-
-        draw(ctx) {
-          ctx.clearRect(0, 0, W, H);
-          ctx.lineCap = 'butt';
-          ctx.lineJoin = 'round';
-          for (let kind = 0; kind < 2; kind++) {   // kind 1: one particle in four, brighter and thicker
-            ctx.strokeStyle = kind ? '#e4ecff' : '#8eaeea';
-            ctx.lineWidth = kind ? 1.3 : 1;
-            for (let band = 0; band < BANDS; band++) {
-              const first = band * PER_BAND, last = first + PER_BAND;
-              ctx.globalAlpha = ALPHA[band] * (kind ? 1 : 0.7);
-              ctx.beginPath();
-              for (let i = 0; i < N; i++) {
-                if (((i & 3) === 0) !== (kind === 1)) continue;
-                const segments = len[i] - 1;
-                const from = stale[i] > first ? stale[i] : first;
-                const end = segments < last ? segments : last;
-                if (from >= end) continue;
-                const o = i * POINTS;
-                let s = (head - from + POINTS) % POINTS;
-                ctx.moveTo(trail[(o + s) * 2], trail[(o + s) * 2 + 1]);
-                for (let j = from + 1; j <= end; j++) {
-                  s = (head - j + POINTS) % POINTS;
-                  ctx.lineTo(trail[(o + s) * 2], trail[(o + s) * 2 + 1]);
-                }
+        // dt: seconds since the last step
+        step(dt, still) {
+          if (!busy) return;
+          clock += dt;
+          lift = still ? 0 : 26;
+          const drag = Math.exp(-1.5 * dt), swirl = 420 * unit * dt, fall = 22 * unit * dt;
+          const a = 0.045 / unit, b = 0.019 / unit;
+          for (let k = 0; k < N; k++) {
+            if (mode[k] === REST) continue;
+            touch(hx[k], hy[k]);
+            age[k] += dt;
+            if (mode[k] === FLY) {
+              if (!still) {
+                // slow eddies that neighbouring grains share, so the sand moves off in wisps
+                const px = x[k], py = y[k];
+                vx[k] = vx[k] * drag + swirl * (Math.sin(py * a + clock * 1.9 + px * b) + 0.35 * windX);
+                vy[k] = vy[k] * drag + swirl * (0.8 * Math.sin(px * a - clock * 1.4 - py * b) + 0.35 * windY) + fall;
+                x[k] += vx[k] * dt; y[k] += vy[k] * dt;
+                touch(Math.round(x[k]), Math.round(y[k]));
               }
-              ctx.stroke();
-            }
+              if (age[k] >= life[k]) { mode[k] = GONE; age[k] = 0; life[k] = 0.25 + random() * 0.9; }
+            } else if (mode[k] === GONE) {
+              if (age[k] >= life[k]) { mode[k] = BACK; age[k] = 0; life[k] = 0.5 + random() * 0.6; }
+            } else if (age[k] >= life[k]) { mode[k] = REST; busy--; }
           }
-          ctx.globalAlpha = 1;
+        },
+
+        // Draws the grains into `pixels`. Returns the part of the canvas that changed, or null.
+        draw() {
+          const mine = now && { x0: now.x0, y0: now.y0, x1: now.x1, y1: now.y1 };
+          if (before) { touch(before.x0, before.y0); touch(before.x1, before.y1); }
+          const box = now;
+          before = mine; now = null;
+          if (!box) return null;
+          const x0 = Math.max(0, box.x0), y0 = Math.max(0, box.y0);
+          const x1 = Math.min(W - 1, box.x1), y1 = Math.min(H - 1, box.y1);
+          if (x1 < x0 || y1 < y0) return null;
+          for (let row = y0; row <= y1; row++) words.fill(EMPTY, row * W + x0, row * W + x1 + 1);
+          for (let k = 0; k < N; k++) {
+            let px = hx[k], py = hy[k], v = glow[k];
+            if (mode[k] === FLY) {
+              px = Math.round(x[k]); py = Math.round(y[k]);
+              const t = age[k] / life[k];
+              // a grain in the air catches a little more light, then fades
+              v = (v + lift * Math.min(1, age[k] * 6)) * (1 - smooth((t - 0.25) / 0.75));
+            } else if (mode[k] === GONE) continue;
+            else if (mode[k] === BACK) v *= smooth(age[k] / life[k]);
+            if (px < x0 || px > x1 || py < y0 || py > y1) continue;
+            bytes[(py * W + px) * 4 + 3] += v;       // grains on the same pixel add up; the array stops at 255
+          }
+          return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
         },
       };
     }
-    /* flow:end */
+    /* sand:end */
 
-    /* ── Hero: fit the name to the width, then run the flow around it ── */
+    /* ── Hero: the portrait of sand ──────────────────────── */
 
     (function () {
       const hero = document.getElementById('hero');
-      const fitEl = document.getElementById('hero-fit');
-      const canvas = document.getElementById('flow');
-      if (!hero || !nameEl || !fitEl) return;
-      const lineEls = Array.from(nameEl.querySelectorAll('.hero__line'));
+      const place = document.getElementById('hero-place');
+      const canvas = document.getElementById('sand');
+      const data = window.PORTRAIT_SAND;
       const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
-      const flow = ctx ? createFlow(Math.floor(Math.random() * 4294967296)) : null;
+      if (!hero || !place || !ctx || !data) return;
+      const sand = createSand(data, Math.floor(Math.random() * 4294967296));
 
-      const LINE = 0.84;    // line height of the name, as in index.css
-      const CAP = 0.687;    // height of a capital letter in Archivo, as a share of the font size
+      // Less motion: on a phone or tablet that asks for it, the grains fade out and in without flying.
+      // A computer keeps the wind: Windows also reports "less motion" when its own animation effects
+      // are switched off to make the computer feel faster.
+      const calm = () => touch && reduceMotion.matches;
 
-      // on a narrow screen the stylesheet puts the two words on two lines
-      function stacked() {
-        return lineEls.length > 1 && getComputedStyle(lineEls[0]).display === 'block';
-      }
-
-      // The name takes the full width of the page column, up to 46% of the height of the hero.
-      function fitName() {
-        const room = nameEl.clientWidth;
-        if (!room) return;
-        nameEl.style.fontSize = '100px';
-        const wide = fitEl.getBoundingClientRect().width;
-        if (!wide) { nameEl.style.fontSize = ''; return; }
-        const lines = stacked() ? lineEls.length : 1;
-        const size = Math.min(100 * room / wide, hero.clientHeight * 0.46 / (lines * LINE));
-        nameEl.style.fontSize = (Math.floor(size * 10) / 10) + 'px';
-      }
-      nameEl.classList.add('is-fit');             // from here on the name stays on one line per word group
-
-      // the body of each line of the name, in canvas pixels: from the top of the capitals to the baseline, plus a margin
-      function nameBodies() {
-        const box = canvas.getBoundingClientRect();
-        const size = parseFloat(getComputedStyle(nameEl).fontSize) || 0;
-        if (!size) return [];
-        const pad = size * 0.13;
-        const two = stacked();
-        return (two ? lineEls : [fitEl]).map((el) => {
-          const rect = el.getBoundingClientRect();
-          const base = (two ? el : lineEls[0]).querySelector('.hero__base');
-          const baseline = base ? base.getBoundingClientRect().bottom : rect.bottom - size * 0.1;
-          return {
-            x0: rect.left - box.left - pad * 1.3,
-            x1: rect.right - box.left + pad * 1.3,
-            y0: baseline - size * CAP - pad - box.top,
-            y1: baseline + pad - box.top,
-          };
-        });
-      }
-
-      // number of particles for a hero of w by h pixels; each cut for a slow device takes 30% off
-      let cuts = 0;
-      function particles(w, h) {
-        const full = touch ? Math.max(320, Math.min(900, w * h / 620)) : Math.max(500, Math.min(2400, w * h / 700));
-        return Math.max(240, Math.round(full * Math.pow(0.7, cuts)));
-      }
-
-      function still() {                          // one picture for people who asked for less motion
-        flow.settle(64);
-        flow.draw(ctx);
-        canvas.classList.add('is-on');
-      }
+      let ratio = 1;               // canvas pixels per CSS pixel
+      let image = null;            // the canvas picture; it shares its memory with the sand
+      let laid = '';               // the sizes of the last layout
+      let entryEnds = 0;           // until then the grains are still appearing for the first time
+      let frameId = 0, last = 0, inView = true;
+      let blow = null;             // the way of the pointer since the last frame
+      let from = null;             // the last place of the pointer
 
       function layout() {
-        fitName();
-        if (!flow) return;
-        const w = hero.clientWidth, h = hero.clientHeight;
-        if (!w || !h) return;
+        const box = hero.getBoundingClientRect(), room = place.getBoundingClientRect();
+        if (!box.width || !room.width || !room.height) return;
         // sharp on a dense screen, but never more than about 3 million pixels
-        const ratio = Math.max(1, Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2, Math.sqrt(3e6 / (w * h))));
-        const cw = Math.round(w * ratio), ch = Math.round(h * ratio);
-        if (canvas.width !== cw || canvas.height !== ch) {
-          canvas.width = cw;
-          canvas.height = ch;
-          ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        }
-        flow.resize(w, h, particles(w, h));
-        flow.setBodies(nameBodies());
-        if (reduceMotion.matches) still();
+        ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3e6 / (box.width * box.height)));
+        const w = Math.round(box.width * ratio), h = Math.round(box.height * ratio);
+        const scale = Math.min(room.width / data.w, room.height / data.h);   // the whole picture fits into its place
+        const left = room.left - box.left + (room.width - data.w * scale) / 2;
+        const top = room.top - box.top + (room.height - data.h * scale) / 2;
+        const sizes = [w, h, left.toFixed(1), top.toFixed(1), scale.toFixed(4)].join();
+        if (sizes === laid) return;
+        const first = !laid;
+        laid = sizes;
+        canvas.width = w;
+        canvas.height = h;
+        sand.layout(w, h, left * ratio, top * ratio, scale * ratio, ratio);
+        image = new ImageData(sand.pixels, w, h);
+        blow = from = null;
+        const now = performance.now();
+        if (first) entryEnds = now + 2600;
+        if (now < entryEnds) sand.appear();
+        wake();
       }
 
-      /* drawing loop: runs only while the hero is in the window and the tab is visible */
-      let frameId = 0, last = 0, inView = false;
-      let slowSum = 0, slowFrames = 0;
-
-      function wanted() { return flow && inView && !document.hidden && !reduceMotion.matches; }
+      // The loop runs only while grains are moving, the hero is in the window and the tab is visible.
+      function wake() {
+        if (frameId || !image || !inView || document.hidden) return;
+        last = performance.now();
+        frameId = requestAnimationFrame(frame);
+      }
 
       function frame(now) {
         frameId = 0;
-        if (!wanted()) return;
-        frameId = requestAnimationFrame(frame);
-        const gap = now - last;
-        if (gap < (touch ? 31 : 12)) return;      // 30 pictures a second on a phone, 60 to 80 on a computer
+        const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
         last = now;
-        flow.step(Math.min(gap / 16.667, 3));
-        flow.draw(ctx);
-        canvas.classList.add('is-on');
-
-        // when the device cannot keep up, use fewer particles (at most three times)
-        if (cuts < 3 && gap < 250) {
-          slowSum += gap; slowFrames++;
-          if (slowFrames >= 90) {
-            if (slowSum / slowFrames > (touch ? 44 : 24)) { cuts++; flow.setCount(particles(hero.clientWidth, hero.clientHeight)); }
-            slowSum = 0; slowFrames = 0;
-          }
+        if (blow) {
+          sand.gust(blow.ax, blow.ay, blow.bx, blow.by, blow.ms / 1000, calm());
+          blow = null;
         }
+        sand.step(dt, calm());
+        const part = sand.draw();
+        if (part) ctx.putImageData(image, 0, 0, part.x, part.y, part.w, part.h);
+        if (sand.busy && inView && !document.hidden) frameId = requestAnimationFrame(frame);
       }
 
-      function sync() {
-        if (wanted() && !frameId) { last = performance.now(); frameId = requestAnimationFrame(frame); }
+      function move(event) {
+        const box = canvas.getBoundingClientRect();
+        const x = (event.clientX - box.left) * ratio, y = (event.clientY - box.top) * ratio;
+        if (from) {
+          const ms = Math.max(1, Math.min(200, event.timeStamp - from.at));
+          if (blow) { blow.bx = x; blow.by = y; blow.ms += ms; }
+          else blow = { ax: from.x, ay: from.y, bx: x, by: y, ms };
+          wake();
+        }
+        from = { x, y, at: event.timeStamp };
       }
+      function stop() { from = null; }
+      hero.addEventListener('pointermove', move);
+      ['pointerleave', 'pointercancel'].forEach((name) => hero.addEventListener(name, stop));
+      hero.addEventListener('pointerup', (event) => { if (event.pointerType === 'touch') stop(); });
+
+      new IntersectionObserver((entries) => {
+        inView = entries[entries.length - 1].isIntersecting;
+        wake();
+      }).observe(hero);
+      document.addEventListener('visibilitychange', wake);
 
       let pending = 0;
       function relayout() {
         cancelAnimationFrame(pending);
-        pending = requestAnimationFrame(() => { layout(); sync(); });
+        pending = requestAnimationFrame(layout);
       }
-
       layout();
-      // The web font arrives after the first layout and changes the width of the name,
-      // so the name is fitted again whenever the hero or the name changes size.
       if (window.ResizeObserver) {
         const watcher = new ResizeObserver(relayout);
         watcher.observe(hero);
-        watcher.observe(fitEl);
-      } else {
-        window.addEventListener('resize', relayout);
+        watcher.observe(place);
       }
-
-      // show the name when its font is there, or after 1.5 seconds with the fallback font
-      const show = () => nameEl.classList.add('is-ready');
-      if (document.fonts && document.fonts.load) {
-        document.fonts.load('700 100px Archivo').then(() => { layout(); show(); }, show);
-      }
-      setTimeout(show, 1500);
-
-      if (!flow) return;
-
-      new IntersectionObserver((entries) => {
-        inView = entries[entries.length - 1].isIntersecting;
-        sync();
-      }).observe(hero);
-      document.addEventListener('visibilitychange', sync);
-      if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', () => { if (reduceMotion.matches) still(); else sync(); });
-
-      // a mouse or pen moves a round body through the flow; a finger scrolls the page instead
-      if (!touch) {
-        hero.addEventListener('pointermove', (event) => {
-          if (event.pointerType === 'touch') return;
-          const box = canvas.getBoundingClientRect();
-          flow.pointerAt(event.clientX - box.left, event.clientY - box.top);
-        });
-        hero.addEventListener('pointerleave', () => flow.pointerOff());
-      }
+      window.addEventListener('resize', relayout);   // also fires when the browser zoom changes
     })();
   </script>
 
