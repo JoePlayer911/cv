@@ -29,15 +29,14 @@
     </div>
   </nav>
 
-  <!-- Intro. The portrait is made of loose grains of sand; the script at the end of the page draws it ("Sand").
-       The letters of the name are drawn for this page: one drawing for wide windows, one for phones. -->
+  <!-- Intro. The portrait and the name are made of loose grains of sand; the script at the end of the page draws them
+       ("Sand"). The strokes of the letters are in the svg below. It shows only when the script cannot draw the sand. -->
   <header class="hero" id="hero">
     <canvas class="hero__sand" id="sand" role="img" aria-label="Portrait in a dark suit and sunglasses, drawn with grains of light sand"></canvas>
     <div class="hero__inner container">
       <h1 class="hero__name" id="hero-name">
         <span class="hero__text">Jonathan Ie</span>
-        <svg class="hero__letters hero__letters--wide" viewBox="0 0 2725.6 100" stroke-width="13" aria-hidden="true"><path d="M223.5 0V77.5Q223.5 93.5 207.5 93.5H22.5Q6.5 93.5 6.5 77.5V62M298.5 6.5H483.5Q499.5 6.5 499.5 22.5V77.5Q499.5 93.5 483.5 93.5H298.5Q282.5 93.5 282.5 77.5V22.5Q282.5 6.5 298.5 6.5zM558.5 100V22.5Q558.5 6.5 574.5 6.5H590.7L743.3 93.5H759.5Q775.5 93.5 775.5 77.5V0M834.5 100V22.5Q834.5 6.5 850.5 6.5H1035.5Q1051.5 6.5 1051.5 22.5V100M834.5 60H1051.5M1104 6.5H1334M1219 6.5V100M1386.5 0V100M1603.5 0V100M1386.5 50H1603.5M1662.5 100V22.5Q1662.5 6.5 1678.5 6.5H1863.5Q1879.5 6.5 1879.5 22.5V100M1662.5 60H1879.5M1938.5 100V22.5Q1938.5 6.5 1954.5 6.5H1970.7L2123.3 93.5H2139.5Q2155.5 93.5 2155.5 77.5V0M2307 6.5H2449.6M2307 93.5H2449.6M2378.3 6.5V93.5M2725.6 6.5H2518.1Q2502.1 6.5 2502.1 22.5V77.5Q2502.1 93.5 2518.1 93.5H2725.6M2502.1 50H2709.5"/></svg>
-        <svg class="hero__letters hero__letters--narrow" viewBox="0 0 1516.4 100" stroke-width="12" aria-hidden="true"><path d="M114 0V78Q114 94 98 94H22Q6 94 6 78V62M176 6H252Q268 6 268 22V78Q268 94 252 94H176Q160 94 160 78V22Q160 6 176 6zM314 100V22Q314 6 330 6H330.8L405.2 94H406Q422 94 422 78V0M468 100V22Q468 6 484 6H560Q576 6 576 22V100M468 60H576M616 6H736M676 6V100M776 0V100M884 0V100M776 50H884M930 100V22Q930 6 946 6H1022Q1038 6 1038 22V100M930 60H1038M1084 100V22Q1084 6 1100 6H1100.8L1175.2 94H1176Q1192 94 1192 78V0M1288 6H1362.4M1288 94H1362.4M1325.2 6V94M1516.4 6H1418.4Q1402.4 6 1402.4 22V78Q1402.4 94 1418.4 94H1516.4M1402.4 50H1508"/></svg>
+        <svg class="hero__letters" id="hero-letters" viewBox="0 0 2065.4 100" stroke-width="13" aria-hidden="true"><path d="M163.5 0V77.5Q163.5 93.5 147.5 93.5H22.5Q6.5 93.5 6.5 77.5V62M232.5 6.5H357.5Q373.5 6.5 373.5 22.5V77.5Q373.5 93.5 357.5 93.5H232.5Q216.5 93.5 216.5 77.5V22.5Q216.5 6.5 232.5 6.5zM426.5 100V22.5Q426.5 6.5 442.5 6.5H450.3L559.7 93.5H567.5Q583.5 93.5 583.5 77.5V0M636.5 100V22.5Q636.5 6.5 652.5 6.5H777.5Q793.5 6.5 793.5 22.5V100M636.5 60H793.5M840 6.5H1010M925 6.5V100M1056.5 0V100M1213.5 0V100M1056.5 50H1213.5M1266.5 100V22.5Q1266.5 6.5 1282.5 6.5H1407.5Q1423.5 6.5 1423.5 22.5V100M1266.5 60H1423.5M1476.5 100V22.5Q1476.5 6.5 1492.5 6.5H1500.3L1609.7 93.5H1617.5Q1633.5 93.5 1633.5 77.5V0M1750 6.5H1855.4M1750 93.5H1855.4M1802.7 6.5V93.5M2065.4 6.5H1917.9Q1901.9 6.5 1901.9 22.5V77.5Q1901.9 93.5 1917.9 93.5H2065.4M1901.9 50H2053.5"/></svg>
       </h1>
       <div class="hero__place" id="hero-place"></div>
       <div class="hero__row">
@@ -321,12 +320,17 @@
     /* ── Sand ────────────────────────────────────────────── */
     // The portrait is made of loose grains: one grain for each lit pixel of the picture, with the
     // place and the brightness of that pixel (assets/portrait-sand.js, made by tools/portrait_sand.py).
-    // The pointer is a gust of wind. A grain in its way is lifted, drifts off and fades out; after a
-    // moment it fades in again at its own place. All lengths in here are pixels of the canvas.
+    // The name is made of the same grains, spread along the strokes of its letters.
+    // The light of every grain goes up and down at its own pace, so the sand glitters.
+    // The pointer is a gust of wind. A grain in its way is lifted and drifts off; after a moment it
+    // glides back to its own place, slowly at the start and at the end (ease-in-out).
+    // All lengths in here are pixels of the canvas.
 
     /* sand:start */
     function createSand(data, seed) {
-      const REST = 0, FLY = 1, GONE = 2, BACK = 3;   // what a grain is doing
+      // What a grain is doing. FLY and BACK: blown off, and on the way home. WAIT and SHOW: the first
+      // time the picture appears. DIM: the calm version, in which a grain fades out and in at its place.
+      const REST = 0, FLY = 1, BACK = 2, WAIT = 3, SHOW = 4, DIM = 5;
       const COLOUR = [233, 236, 242];                // the text colour of the page
 
       // seeded random numbers, so a test can repeat a run
@@ -337,6 +341,20 @@
         t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       }
+
+      // The light of a grain over one turn of 256 steps: a slow wave, one short flash and one short dim
+      // moment. The average is 1, so the picture as a whole stays as bright as it is.
+      const TWINKLE = new Float32Array(256);
+      (function () {
+        let sum = 0;
+        for (let i = 0; i < 256; i++) {
+          const flash = (i - 64) / 11, dim = (i - 176) / 24;
+          TWINKLE[i] = 0.9 + 0.14 * Math.sin(i / 128 * Math.PI) + 0.8 * Math.exp(-flash * flash) - 0.55 * Math.exp(-dim * dim);
+          sum += TWINKLE[i];
+        }
+        for (let i = 0; i < 256; i++) TWINKLE[i] *= 256 / sum;
+      })();
+      function easeInOut(t) { return t >= 1 ? 1 : t < 0.5 ? 4 * t * t * t : 1 - 4 * (1 - t) * (1 - t) * (1 - t); }
       function smooth(t) { return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t); }
 
       // the picture: place and brightness (0 to 63) of every lit pixel
@@ -365,9 +383,12 @@
       let bytes = new Uint8ClampedArray(0), words = new Uint32Array(0), EMPTY = 0;
       let N = 0, busy = 0, clock = 0;                // number of grains; grains that are not at rest
       let hx, hy, x, y, vx, vy, age, life, glow, mode;   // hx, hy: the place where a grain belongs
+      let bx0, by0;                                  // the place where a grain started its way back
+      let turn, pace;                                // where a grain is in its twinkle; steps per second
+      let calm = false;                              // no twinkle and no wind
+      let all = null;                                // the part of the canvas that holds all grains at rest
       let reach = 50;                                // half the width of the gust
       let windX = 0, windY = 0;                      // the direction of the last gust
-      let lift = 26;                                 // extra light of a grain in the air
       let now = null, before = null;                 // the parts of the canvas that change in this frame, and in the last one
 
       function touch(px, py) {
@@ -376,14 +397,50 @@
         if (py < now.y0) now.y0 = py; else if (py > now.y1) now.y1 = py;
       }
 
+      // The grains of the name: every canvas pixel under a stroke gets one, with a few gaps, and some
+      // grains lie loose beside the stroke. Returns x, y and brightness of each grain, in one list.
+      function nameGrains(name) {
+        const half = name.stroke * name.scale / 2, loose = Math.max(1.5, half * 0.7), rim = Math.ceil(half + loose * 4);
+        const left = Math.floor(name.left) - rim, top = Math.floor(name.top) - rim;
+        const wide = Math.ceil(name.width * name.scale) + 2 * rim, high = Math.ceil(name.height * name.scale) + 2 * rim;
+        const far = new Float32Array(wide * high).fill(1e6);       // distance of a pixel from the nearest stroke
+        for (let i = 0; i < name.lines.length; i += 4) {
+          const ax = name.lines[i] * name.scale + name.left - left, ay = name.lines[i + 1] * name.scale + name.top - top;
+          const bx = name.lines[i + 2] * name.scale + name.left - left, by = name.lines[i + 3] * name.scale + name.top - top;
+          const length = Math.hypot(bx - ax, by - ay);
+          if (length < 0.01) continue;
+          const ux = (bx - ax) / length, uy = (by - ay) / length;
+          const x0 = Math.max(0, Math.floor(Math.min(ax, bx) - rim)), x1 = Math.min(wide - 1, Math.ceil(Math.max(ax, bx) + rim));
+          const y0 = Math.max(0, Math.floor(Math.min(ay, by) - rim)), y1 = Math.min(high - 1, Math.ceil(Math.max(ay, by) + rim));
+          for (let row = y0; row <= y1; row++) for (let col = x0; col <= x1; col++) {
+            const px = col + 0.5 - ax, py = row + 0.5 - ay;
+            const along = px * ux + py * uy, beside = Math.abs(px * uy - py * ux) - half;
+            const past = along < 0 ? -along : along > length ? along - length : 0;       // the strokes end flat
+            const d = beside > 0 ? Math.hypot(beside, past) : past || beside;
+            if (d < far[row * wide + col]) far[row * wide + col] = d;
+          }
+        }
+        const grains = [];
+        for (let i = 0; i < far.length; i++) {
+          const d = far[i];
+          if (d > loose * 4) continue;
+          const under = d <= 0.25;
+          if (random() > (under ? 0.93 : 0.22 * Math.exp(-d / loose))) continue;
+          grains.push(left + i % wide, top + ((i / wide) | 0), under ? 150 + random() * 105 : 60 + random() * 130);
+        }
+        return grains;
+      }
+
       return {
         get busy() { return busy; },
         get count() { return N; },
         get pixels() { return bytes; },
 
         // Lays the picture out: w and h are the size of the canvas; (left, top) is the place of the
-        // picture's corner and scale its size, in canvas pixels per picture pixel.
-        layout(w, h, left, top, scale, pixelsPerCss) {
+        // picture's corner and scale its size, in canvas pixels per picture pixel. name: the strokes of
+        // the name as `lines` (ax, ay, bx, by, …) with their `stroke` width, the `width` and `height` of
+        // the drawing, and its place and size on the canvas (left, top, scale).
+        layout(w, h, left, top, scale, pixelsPerCss, name) {
           if (w !== W || h !== H) {
             W = w; H = h;
             bytes = new Uint8ClampedArray(w * h * 4);
@@ -401,17 +458,29 @@
             const copies = Math.floor(each) + (random() < each % 1 ? 1 : 0);
             for (let c = 0; c < copies; c++) list.push(i);
           }
-          N = list.length;
+          const letters = name ? nameGrains(name) : [];
+          const portrait = list.length;
+          N = portrait + letters.length / 3;
           hx = new Int16Array(N); hy = new Int16Array(N); glow = new Uint8Array(N); mode = new Uint8Array(N);
           x = new Float32Array(N); y = new Float32Array(N); vx = new Float32Array(N); vy = new Float32Array(N);
-          age = new Float32Array(N); life = new Float32Array(N);
+          bx0 = new Float32Array(N); by0 = new Float32Array(N);
+          age = new Float32Array(N); life = new Float32Array(N); turn = new Float32Array(N); pace = new Float32Array(N);
           const share = Math.min(1, scale * scale);
-          for (let k = 0; k < N; k++) {
+          for (let k = 0; k < portrait; k++) {
             const i = list[k];
             // a little off the exact place, and a little brighter or darker than the pixel: loose sand, not a photo
             hx[k] = Math.round(left + (sx[i] + 0.5 + (random() - 0.5) * 1.15) * scale);
             hy[k] = Math.round(top + (sy[i] + 0.5 + (random() - 0.5) * 1.15) * scale);
             glow[k] = Math.min(255, light[i] * 255 / 63 * (0.72 + random() * 0.62) * share);
+          }
+          for (let k = portrait, i = 0; k < N; k++) {
+            hx[k] = letters[i++]; hy[k] = letters[i++]; glow[k] = letters[i++];
+          }
+          all = { x0: W, y0: H, x1: 0, y1: 0 };
+          for (let k = 0; k < N; k++) {
+            turn[k] = random() * 256; pace[k] = 35 + random() * 115;     // one turn takes 1.7 to 7.3 seconds
+            all.x0 = Math.min(all.x0, hx[k]); all.x1 = Math.max(all.x1, hx[k]);
+            all.y0 = Math.min(all.y0, hy[k]); all.y1 = Math.max(all.y1, hy[k]);
           }
           busy = 0;
           now = { x0: 0, y0: 0, x1: W - 1, y1: H - 1 };
@@ -419,17 +488,16 @@
 
         // the first picture: the grains appear one after another, from left to right
         appear() {
-          let min = W, max = 0;
-          for (let k = 0; k < N; k++) { if (hx[k] < min) min = hx[k]; if (hx[k] > max) max = hx[k]; }
           for (let k = 0; k < N; k++) {
-            mode[k] = GONE; age[k] = 0;
-            life[k] = 0.55 * (hx[k] - min) / Math.max(1, max - min) + random() * 0.35;
+            mode[k] = WAIT; age[k] = 0;
+            life[k] = 0.55 * (hx[k] - all.x0) / Math.max(1, all.x1 - all.x0) + random() * 0.35;
           }
           busy = N;
         },
 
         // A gust along the line from (ax, ay) to (bx, by), which the pointer covered in dt seconds.
-        // still: the grains fade without flying off (for people who asked for less motion).
+        // Grains that are still in the air or on the way back are blown off again.
+        // still: the grains fade out and in without flying off (for people who asked for less motion).
         gust(ax, ay, bx, by, dt, still) {
           const dx = bx - ax, dy = by - ay, length = Math.sqrt(dx * dx + dy * dy);
           if (length < 0.5) return;
@@ -438,18 +506,22 @@
           const speed = Math.min(430, 110 + 0.3 * length / unit / Math.max(dt, 0.008)) * unit;
           const chance = Math.min(1, length / (reach * 0.42));   // a longer way lifts more grains
           for (let k = 0; k < N; k++) {
-            if (mode[k] !== REST) continue;
-            const px = hx[k] - ax, py = hy[k] - ay;
+            const m = mode[k];
+            if (m > BACK || (m === FLY && age[k] < 0.25) || (still && m !== REST)) continue;
+            const gx = m === REST ? hx[k] : x[k], gy = m === REST ? hy[k] : y[k];
+            const px = gx - ax, py = gy - ay;
             let along = px * ux + py * uy;
             along = along < 0 ? 0 : along > length ? length : along;
             const ox = px - ux * along, oy = py - uy * along;
             const near = 1 - (ox * ox + oy * oy) / (reach * reach);
             if (near <= 0 || random() > near * chance) continue;
-            mode[k] = FLY; busy++;
-            age[k] = 0; life[k] = 0.75 + random() * 1.05;
-            x[k] = hx[k]; y[k] = hy[k];
-            const push = still ? 0 : speed * (0.25 + 0.95 * random() * random() + 0.45 * near);
-            const side = still ? 0 : ((ox * -uy + oy * ux) / reach * 0.35 + (random() - 0.5) * 0.3) * speed;
+            if (m === REST) busy++;
+            age[k] = 0;
+            if (still) { mode[k] = DIM; life[k] = 1.4 + random() * 1.2; continue; }
+            mode[k] = FLY; life[k] = 0.45 + random() * 0.8;
+            x[k] = gx; y[k] = gy;
+            const push = speed * (0.25 + 0.95 * random() * random() + 0.45 * near);
+            const side = ((ox * -uy + oy * ux) / reach * 0.35 + (random() - 0.5) * 0.3) * speed;
             vx[k] = ux * push - uy * side;
             vy[k] = uy * push + ux * side;
           }
@@ -457,9 +529,9 @@
 
         // dt: seconds since the last step
         step(dt, still) {
-          if (!busy) return;
           clock += dt;
-          lift = still ? 0 : 26;
+          calm = still;
+          if (!busy) return;
           const drag = Math.exp(-1.5 * dt), swirl = 420 * unit * dt, fall = 22 * unit * dt;
           const a = 0.045 / unit, b = 0.019 / unit;
           for (let k = 0; k < N; k++) {
@@ -467,23 +539,30 @@
             touch(hx[k], hy[k]);
             age[k] += dt;
             if (mode[k] === FLY) {
-              if (!still) {
-                // slow eddies that neighbouring grains share, so the sand moves off in wisps
-                const px = x[k], py = y[k];
-                vx[k] = vx[k] * drag + swirl * (Math.sin(py * a + clock * 1.9 + px * b) + 0.35 * windX);
-                vy[k] = vy[k] * drag + swirl * (0.8 * Math.sin(px * a - clock * 1.4 - py * b) + 0.35 * windY) + fall;
-                x[k] += vx[k] * dt; y[k] += vy[k] * dt;
-                touch(Math.round(x[k]), Math.round(y[k]));
-              }
-              if (age[k] >= life[k]) { mode[k] = GONE; age[k] = 0; life[k] = 0.25 + random() * 0.9; }
-            } else if (mode[k] === GONE) {
-              if (age[k] >= life[k]) { mode[k] = BACK; age[k] = 0; life[k] = 0.5 + random() * 0.6; }
-            } else if (age[k] >= life[k]) { mode[k] = REST; busy--; }
+              // slow eddies that neighbouring grains share, so the sand moves off in wisps
+              const px = x[k], py = y[k];
+              vx[k] = vx[k] * drag + swirl * (Math.sin(py * a + clock * 1.9 + px * b) + 0.35 * windX);
+              vy[k] = vy[k] * drag + swirl * (0.8 * Math.sin(px * a - clock * 1.4 - py * b) + 0.35 * windY) + fall;
+              x[k] += vx[k] * dt; y[k] += vy[k] * dt;
+              if (age[k] >= life[k]) { mode[k] = BACK; age[k] = 0; life[k] = 1 + random() * 0.7; bx0[k] = x[k]; by0[k] = y[k]; }
+              touch(Math.round(x[k]), Math.round(y[k]));
+            } else if (mode[k] === BACK) {
+              // the last bit of its flight dies away while the way home takes over, so there is no jerk
+              const e = easeInOut(age[k] / life[k]), glide = (1 - Math.exp(-4 * age[k])) / 4;
+              x[k] = (bx0[k] + vx[k] * glide) * (1 - e) + hx[k] * e;
+              y[k] = (by0[k] + vy[k] * glide) * (1 - e) + hy[k] * e;
+              if (age[k] >= life[k]) { mode[k] = REST; busy--; }
+              else touch(Math.round(x[k]), Math.round(y[k]));
+            } else if (age[k] >= life[k]) {
+              if (mode[k] === WAIT) { mode[k] = SHOW; age[k] = 0; life[k] = 0.5 + random() * 0.6; }
+              else { mode[k] = REST; busy--; }       // SHOW and DIM end at the grain's own place
+            }
           }
         },
 
         // Draws the grains into `pixels`. Returns the part of the canvas that changed, or null.
         draw() {
+          if (!calm && all) { touch(all.x0, all.y0); touch(all.x1, all.y1); }     // every grain twinkles
           const mine = now && { x0: now.x0, y0: now.y0, x1: now.x1, y1: now.y1 };
           if (before) { touch(before.x0, before.y0); touch(before.x1, before.y1); }
           const box = now;
@@ -495,13 +574,14 @@
           for (let row = y0; row <= y1; row++) words.fill(EMPTY, row * W + x0, row * W + x1 + 1);
           for (let k = 0; k < N; k++) {
             let px = hx[k], py = hy[k], v = glow[k];
-            if (mode[k] === FLY) {
+            if (!calm) v *= TWINKLE[(turn[k] + clock * pace[k]) & 255];
+            const m = mode[k];
+            if (m === FLY || m === BACK) {           // a grain in the air catches a little more light
               px = Math.round(x[k]); py = Math.round(y[k]);
-              const t = age[k] / life[k];
-              // a grain in the air catches a little more light, then fades
-              v = (v + lift * Math.min(1, age[k] * 6)) * (1 - smooth((t - 0.25) / 0.75));
-            } else if (mode[k] === GONE) continue;
-            else if (mode[k] === BACK) v *= smooth(age[k] / life[k]);
+              v += 26 * (m === FLY ? Math.min(1, age[k] * 6) : 1 - smooth(age[k] / life[k]));
+            } else if (m === WAIT) continue;
+            else if (m === SHOW) v *= smooth(age[k] / life[k]);
+            else if (m === DIM) v *= 1 - smooth(1.6 * Math.sin(Math.PI * age[k] / life[k]));
             if (px < x0 || px > x1 || py < y0 || py > y1) continue;
             bytes[(py * W + px) * 4 + 3] += v;       // grains on the same pixel add up; the array stops at 255
           }
@@ -509,21 +589,48 @@
         },
       };
     }
+
+    // Reads the strokes of a drawing (path data with M, H, V, L, Q and z) as straight lines: ax, ay, bx, by, …
+    function readStrokes(d) {
+      const lines = [];
+      let x = 0, y = 0, startX = 0, startY = 0;
+      function to(nx, ny) { lines.push(x, y, nx, ny); x = nx; y = ny; }
+      for (const [, letter, rest] of d.matchAll(/([MHVLQz])([^MHVLQz]*)/g)) {
+        const v = rest.trim().split(/[\s,]+/).map(Number);
+        if (letter === 'M') { x = startX = v[0]; y = startY = v[1]; }
+        else if (letter === 'H') to(v[0], y);
+        else if (letter === 'V') to(x, v[0]);
+        else if (letter === 'L') to(v[0], v[1]);
+        else if (letter === 'z') to(startX, startY);
+        else {                                       // a curve: six short lines
+          const ax = x, ay = y;
+          for (let i = 1; i <= 6; i++) {
+            const t = i / 6, u = 1 - t;
+            to(u * u * ax + 2 * u * t * v[0] + t * t * v[2], u * u * ay + 2 * u * t * v[1] + t * t * v[3]);
+          }
+        }
+      }
+      return lines;
+    }
     /* sand:end */
 
-    /* ── Hero: the portrait of sand ──────────────────────── */
+    /* ── Hero: the portrait and the name of sand ─────────── */
 
     (function () {
       const hero = document.getElementById('hero');
       const place = document.getElementById('hero-place');
       const canvas = document.getElementById('sand');
+      const letters = document.getElementById('hero-letters');
       const data = window.PORTRAIT_SAND;
       const ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
-      if (!hero || !place || !ctx || !data) return;
+      if (!ctx || !data) { hero.classList.add('no-sand'); return; }      // then the plain letters show
       const sand = createSand(data, Math.floor(Math.random() * 4294967296));
+      const lines = readStrokes(letters.querySelector('path').getAttribute('d'));
+      const [, , nameWidth, nameHeight] = letters.getAttribute('viewBox').split(' ').map(Number);
+      const stroke = Number(letters.getAttribute('stroke-width'));
 
-      // Less motion: on a phone or tablet that asks for it, the grains fade out and in without flying.
-      // A computer keeps the wind: Windows also reports "less motion" when its own animation effects
+      // Less motion: on a phone or tablet that asks for it, the light stays still, and the grains fade
+      // out and in without flying. A computer keeps the wind and the twinkle: Windows also reports "less motion" when its own animation effects
       // are switched off to make the computer feel faster.
       const calm = () => touch && reduceMotion.matches;
 
@@ -536,21 +643,25 @@
       let from = null;             // the last place of the pointer
 
       function layout() {
-        const box = hero.getBoundingClientRect(), room = place.getBoundingClientRect();
-        if (!box.width || !room.width || !room.height) return;
+        const box = hero.getBoundingClientRect(), room = place.getBoundingClientRect(), name = letters.getBoundingClientRect();
+        if (!box.width || !room.width || !room.height || !name.width) return;
         // sharp on a dense screen, but never more than about 3 million pixels
         ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3e6 / (box.width * box.height)));
         const w = Math.round(box.width * ratio), h = Math.round(box.height * ratio);
         const scale = Math.min(room.width / data.w, room.height / data.h);   // the whole picture fits into its place
         const left = room.left - box.left + (room.width - data.w * scale) / 2;
         const top = room.top - box.top + (room.height - data.h * scale) / 2;
-        const sizes = [w, h, left.toFixed(1), top.toFixed(1), scale.toFixed(4)].join();
+        const nameLeft = name.left - box.left, nameTop = name.top - box.top;
+        const sizes = [w, h, left.toFixed(1), top.toFixed(1), scale.toFixed(4), nameLeft.toFixed(1), nameTop.toFixed(1), name.width.toFixed(1)].join();
         if (sizes === laid) return;
         const first = !laid;
         laid = sizes;
         canvas.width = w;
         canvas.height = h;
-        sand.layout(w, h, left * ratio, top * ratio, scale * ratio, ratio);
+        sand.layout(w, h, left * ratio, top * ratio, scale * ratio, ratio, {
+          lines, stroke, width: nameWidth, height: nameHeight,
+          left: nameLeft * ratio, top: nameTop * ratio, scale: name.width / nameWidth * ratio,
+        });
         image = new ImageData(sand.pixels, w, h);
         blow = from = null;
         const now = performance.now();
@@ -559,7 +670,8 @@
         wake();
       }
 
-      // The loop runs only while grains are moving, the hero is in the window and the tab is visible.
+      // The loop runs only while the hero is in the window and the tab is visible. With the calm version
+      // it also stops as soon as all grains are at rest.
       function wake() {
         if (frameId || !image || !inView || document.hidden) return;
         last = performance.now();
@@ -568,6 +680,9 @@
 
       function frame(now) {
         frameId = 0;
+        if (!inView || document.hidden) return;      // wake() starts the loop again
+        // when the sand only twinkles, about 20 pictures per second are enough
+        if (!blow && !sand.busy && !calm() && now - last < 38) { frameId = requestAnimationFrame(frame); return; }
         const dt = Math.max(0, Math.min(0.05, (now - last) / 1000));
         last = now;
         if (blow) {
@@ -577,7 +692,7 @@
         sand.step(dt, calm());
         const part = sand.draw();
         if (part) ctx.putImageData(image, 0, 0, part.x, part.y, part.w, part.h);
-        if (sand.busy && inView && !document.hidden) frameId = requestAnimationFrame(frame);
+        if (sand.busy || !calm()) frameId = requestAnimationFrame(frame);
       }
 
       function move(event) {
@@ -612,6 +727,7 @@
         const watcher = new ResizeObserver(relayout);
         watcher.observe(hero);
         watcher.observe(place);
+        watcher.observe(letters);
       }
       window.addEventListener('resize', relayout);   // also fires when the browser zoom changes
     })();
