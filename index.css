@@ -74,8 +74,7 @@ a { color: inherit; }
 .section__title,
 .work__title,
 .skills-list,
-.site-nav__name,
-.contact__mail {
+.site-nav__name {
   font-family: var(--font-display);
   font-stretch: 62%;
   font-weight: 700;
@@ -584,23 +583,25 @@ a { color: inherit; }
 
 .contact__mail {
   display: inline-block;
-  font-size: clamp(2.3rem, 8.6vw, 6.6rem);
-  line-height: 1;
-  text-transform: none;
-  text-decoration: none;
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+  font-weight: 500;
+  line-height: 1.35;
+  text-decoration-color: rgba(255 255 255 / 0.35);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
   overflow-wrap: anywhere;
   transition: color 0.2s ease;
 }
 
-.contact__mail:hover { color: var(--accent); }
+.contact__mail:hover { color: var(--accent); text-decoration-color: currentColor; }
 
 .contact__links {
   list-style: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 32px;
-  margin-top: 28px;
-  font-size: 1.1rem;
+  gap: 4px 28px;
+  margin-top: 14px;
+  font-size: 1rem;
 }
 
 .contact__link {

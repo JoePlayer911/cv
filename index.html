@@ -280,21 +280,27 @@
     const navLinks = document.querySelectorAll('.nav-link');
     const sectionRefs = document.querySelectorAll('section[id], header[id], footer[id]');
 
+    let section = '', atEnd = false;       // the section in the middle of the window; the last line of the page is in view
+    function markLink() {
+      const id = atEnd ? 'contact' : section;
+      navLinks.forEach(link => link.classList.toggle('active', link.getAttribute('href') === '#' + id));
+    }
+
     const navObserver = new IntersectionObserver(
       (entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            const id = entry.target.id;
-            navLinks.forEach(link => {
-              link.classList.toggle('active', link.getAttribute('href') === '#' + id);
-            });
-          }
-        });
+        entries.forEach(entry => { if (entry.isIntersecting) section = entry.target.id; });
+        markLink();
       },
       { rootMargin: '-40% 0px -55% 0px' }
     );
 
     sectionRefs.forEach(sec => navObserver.observe(sec));
+
+    // the contact section is too short to reach the middle of the window, so the end of the page counts for it
+    new IntersectionObserver((entries) => {
+      atEnd = entries[entries.length - 1].isIntersecting;
+      markLink();
+    }).observe(document.querySelector('.site-footer__copy'));
 
     // the small name in the bar appears once the large name has left the window
     const nameEl = document.getElementById('hero-name');
